@@ -896,6 +896,26 @@
       } catch (e) {}
     }
 
+    function waitForFirebaseBridge(timeoutMs = 2500) {
+      if (window.NahwuFirebase) {
+        initFirebaseBridge();
+        return Promise.resolve(window.NahwuFirebase);
+      }
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          window.removeEventListener('nahwuhoot:firebase-ready', onReady);
+          if (window.NahwuFirebase) initFirebaseBridge();
+          resolve(window.NahwuFirebase || null);
+        };
+        const onReady = () => done();
+        window.addEventListener('nahwuhoot:firebase-ready', onReady, { once: true });
+        setTimeout(done, timeoutMs);
+      });
+    }
+
     async function connectFirebaseGoogle() {
       SoundFX.click();
       const fb = window.NahwuFirebase;
@@ -1165,6 +1185,7 @@
     let wsEverOpened = false;
     let wsFailCount = 0;
     let wsDisabled = false;
+    let httpRoomsDisabled = false;
     const wsPendingQueue = [];
 
     try {
@@ -1262,7 +1283,14 @@
     function broadcastEvent(type, payload) {
       const msg = { type, payload, ts: Date.now() };
       const sentViaWs = sendWsMessage(type, payload);
-      if (type === 'ROOM_SYNC' && payload && payload.pin && !sentViaWs && !wsDisabled && App.adminToken) {
+      if (
+        type === 'ROOM_SYNC' &&
+        payload &&
+        payload.pin &&
+        !httpRoomsDisabled &&
+        App.adminToken &&
+        (!sentViaWs || payload.phase === 'LOBBY')
+      ) {
         fetch(`/api/rooms/${encodeURIComponent(payload.pin)}/sync`, {
           method: 'POST',
           headers: {
@@ -1270,7 +1298,14 @@
             'Authorization': `Bearer ${App.adminToken}`
           },
           body: JSON.stringify({ room: payload })
-        }).catch(() => {});
+        })
+          .then((res) => {
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.status === 405 || !ct.includes('application/json')) {
+              httpRoomsDisabled = true;
+            }
+          })
+          .catch(() => {});
       }
       if (bc) {
         try { bc.postMessage(msg); } catch (e) {}
@@ -1303,6 +1338,8 @@
         error: null,
         lastSyncedAt: null
       },
+      roomCloudStatus: 'idle', // idle | syncing | synced | error | need_firebase
+      roomCloudError: '',
 
       // State Room (dikelola Host, disinkronkan ke semua Player)
       room: {
@@ -1690,15 +1727,62 @@
       );
     }
 
-    function syncRoomToCloud() {
-      const fb = window.NahwuFirebase;
-      if (!fb || !fb.isLiveHostReady() || !App.room.pin) return;
+    function updateHostPinStatusBadge() {
+      const el = document.getElementById('host-pin-cloud-status');
+      if (!el) return;
+      el.innerHTML = renderHostPinCloudStatusInner();
+    }
+
+    function renderHostPinCloudStatusInner() {
+      const st = App.roomCloudStatus;
+      if (st === 'synced') {
+        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>PIN Live di Cloud (Siap di HP/Vercel)</span>`;
+      }
+      if (st === 'syncing') {
+        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>Menerbitkan PIN ke Cloud...</span>`;
+      }
+      if (st === 'error') {
+        return `<button type="button" onclick="syncRoomToCloud()" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-rose-300 hover:text-rose-200 underline decoration-dotted">⚠️ Gagal terbit ke Cloud — Klik Coba Lagi</button>`;
+      }
+      return `<button type="button" onclick="connectFirebaseGoogle()" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300 hover:text-amber-200 underline decoration-dotted">⚠️ Klik Hubungkan Firebase agar PIN aktif di HP</button>`;
+    }
+
+    async function syncRoomToCloud() {
+      const fb = window.NahwuFirebase || await waitForFirebaseBridge(1200);
+      if (!App.room.pin) return false;
+      if (!fb || !fb.isLiveHostReady()) {
+        App.roomCloudStatus = 'need_firebase';
+        App.roomCloudError = '';
+        updateHostPinStatusBadge();
+        return false;
+      }
       const pack = QUIZ_PACKS[App.room.packId];
-      fb.hostPublishRoom({
-        ...App.room,
-        packTitle: pack ? pack.title : 'Kuis Nahwu-Sharaf',
-        totalQuestions: Array.isArray(App.room.questions) ? App.room.questions.length : 0
-      }).catch(() => {});
+      if (App.roomCloudStatus !== 'synced') {
+        App.roomCloudStatus = 'syncing';
+        updateHostPinStatusBadge();
+      }
+      try {
+        const ok = await fb.hostPublishRoom({
+          ...App.room,
+          packTitle: pack ? pack.title : 'Kuis Nahwu-Sharaf',
+          totalQuestions: Array.isArray(App.room.questions) ? App.room.questions.length : 0
+        });
+        if (ok) {
+          App.roomCloudStatus = 'synced';
+          App.roomCloudError = '';
+        } else {
+          App.roomCloudStatus = 'need_firebase';
+        }
+        updateHostPinStatusBadge();
+        return Boolean(ok);
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Gagal menerbitkan PIN ke Firebase.';
+        App.roomCloudStatus = 'error';
+        App.roomCloudError = msg;
+        updateHostPinStatusBadge();
+        showToast('Gagal menerbitkan PIN ke Cloud: pastikan login Google Admin yang terdaftar.', 'error');
+        return false;
+      }
     }
 
     function handleFirestorePlayersForHost(cloudPlayers) {
@@ -1756,7 +1840,7 @@
       if (!activePin) return;
       const closePayload = { pin: activePin, reason: 'Pengajar telah keluar dan menutup sesi kuis.' };
       sendWsMessage('ROOM_CLOSE', closePayload);
-      if (App.adminToken && !wsDisabled) {
+      if (App.adminToken && !httpRoomsDisabled) {
         fetch(`/api/rooms/${encodeURIComponent(activePin)}/close`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${App.adminToken}` }
@@ -1790,6 +1874,8 @@
         questionStartTime: 0,
         timeLeft: 20
       };
+      App.roomCloudStatus = 'idle';
+      App.roomCloudError = '';
       App.screen = 'HOST_LOBBY';
       syncRoomToAll({ cloud: true });
       bindHostFirestorePlayers(App.room.pin);
@@ -2377,54 +2463,83 @@
     async function playerSubmitPin(e) {
       if (e) e.preventDefault();
       const input = document.getElementById('pin-input');
-      const pinVal = (input ? input.value : '').trim();
+      const submitBtn = e && e.target ? e.target.querySelector('button[type="submit"]') : null;
+      const rawVal = input ? input.value : '';
+      const pinVal = rawVal.replace(/\D/g, '').slice(0, 6);
+      if (input && input.value !== pinVal) {
+        input.value = pinVal;
+      }
 
       if (!/^\d{6}$/.test(pinVal)) {
         showToast('Masukkan 6 digit angka PIN Game yang valid!', 'error');
         return;
       }
 
-      // 1. Cek Room Aktif di Cloud Firestore terlebih dahulu (kompatibel penuh di Vercel & lintas perangkat)
+      const origBtnText = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Mencari Room...';
+      }
+
       let foundRoom = null;
       let viaFirestore = false;
-      if (window.NahwuFirebase) {
-        try {
-          const cloudRoom = await window.NahwuFirebase.playerLookupRoom(pinVal);
-          if (cloudRoom) {
-            foundRoom = cloudRoom;
-            viaFirestore = true;
-          }
-        } catch (err) {}
-      }
 
-      // 2. Fallback ke server Express lokal/AI Studio jika belum ada di Firestore
-      if (!foundRoom && !wsDisabled) {
-        try {
-          const res = await fetch(`/api/rooms/${encodeURIComponent(pinVal)}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.ok && data.room) {
-              foundRoom = data.room;
+      try {
+        // 1. Cek Room Aktif di Cloud Firestore terlebih dahulu (kompatibel penuh di Vercel & lintas perangkat)
+        const fb = window.NahwuFirebase || await waitForFirebaseBridge(2500);
+        if (fb) {
+          try {
+            const cloudRoom = await fb.playerLookupRoom(pinVal);
+            if (cloudRoom) {
+              foundRoom = cloudRoom;
+              viaFirestore = true;
             }
+          } catch (err) {
+            console.warn('Lookup Firestore room gagal:', err);
           }
-        } catch (err) {}
-      }
+        }
 
-      // 3. Fallback ke localStorage jika perangkat sama / offline
-      if (!foundRoom) {
-        try {
-          const raw = localStorage.getItem(STORAGE_ROOM_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && parsed.pin === pinVal) {
-              foundRoom = parsed;
+        // 2. Fallback ke server Express lokal/AI Studio jika belum ada di Firestore
+        if (!foundRoom && !httpRoomsDisabled) {
+          try {
+            const res = await fetch(`/api/rooms/${encodeURIComponent(pinVal)}`, {
+              headers: { 'Accept': 'application/json' }
+            });
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (ct.includes('application/json')) {
+              if (res.ok) {
+                const data = await res.json();
+                if (data && data.ok && data.room) {
+                  foundRoom = data.room;
+                }
+              }
+            } else if (res.status === 405 || res.status === 200) {
+              httpRoomsDisabled = true;
             }
-          }
-        } catch (err) {}
+          } catch (err) {}
+        }
+
+        // 3. Fallback ke localStorage jika perangkat sama / offline
+        if (!foundRoom) {
+          try {
+            const raw = localStorage.getItem(STORAGE_ROOM_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && parsed.pin === pinVal) {
+                foundRoom = parsed;
+              }
+            }
+          } catch (err) {}
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origBtnText;
+        }
       }
 
       if (!foundRoom) {
-        showToast('PIN tidak ditemukan! Pastikan Pengajar sudah membuka room (dan menghubungkan Firebase jika di Vercel).', 'error');
+        showToast('PIN tidak ditemukan! Pastikan Pengajar sudah membuka room dan status PIN sudah "Live di Cloud".', 'error');
         return;
       }
       if (foundRoom.phase !== 'LOBBY') {
@@ -3111,7 +3226,7 @@
             </div>
 
             <form onsubmit="playerSubmitPin(event)" class="space-y-4">
-              <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
+              <input id="pin-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off"
                 placeholder="000000"
                 class="w-full text-center text-3xl sm:text-4xl font-black tracking-[0.28em] py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-teal-600 focus:bg-white transition tabular-nums" />
 
@@ -3203,6 +3318,9 @@
               <div class="bg-slate-900 text-white rounded-3xl px-8 py-4 text-center shadow-lg border-2 border-teal-500">
                 <p class="text-[11px] font-extrabold uppercase tracking-widest text-teal-300 mb-0.5">GAME PIN</p>
                 <p class="text-4xl sm:text-5xl font-black tracking-[0.18em] pl-2">${App.room.pin}</p>
+                <div id="host-pin-cloud-status" class="mt-2 pt-2 border-t border-white/10">
+                  ${renderHostPinCloudStatusInner()}
+                </div>
               </div>
               <div class="flex sm:flex-col gap-2">
                 <button onclick="copyTextToClipboard('${App.room.pin}', 'PIN Game')" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
@@ -3737,7 +3855,7 @@
             </div>
 
             <form onsubmit="playerSubmitPin(event)" class="space-y-4">
-              <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
+              <input id="pin-input" type="text" inputmode="numeric" maxlength="10" autocomplete="off"
                 placeholder="000000"
                 class="w-full text-center text-3xl sm:text-4xl font-black tracking-[0.28em] py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-teal-600 focus:bg-white transition tabular-nums" />
 

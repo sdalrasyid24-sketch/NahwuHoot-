@@ -11,9 +11,11 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -291,7 +293,8 @@ function extractReadableError(err: unknown): string {
     return 'Popup login Google ditutup sebelum selesai.';
   }
   if (raw.includes('auth/unauthorized-domain')) {
-    return 'Domain ini belum terdaftar di Firebase Console → Authentication → Settings → Authorized domains.';
+    const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'domain ini';
+    return `Domain "${host}" belum terdaftar di Firebase Console → Authentication → Settings → Authorized domains.`;
   }
   return raw.slice(0, 180);
 }
@@ -975,8 +978,12 @@ class NahwuFirebaseBridge {
     if (!PIN_CLEAN_REGEX.test(pin)) return;
 
     const playersPath = `liveRooms/${pin}/players`;
-    const unsub = onSnapshot(
+    const playersQuery = query(
       collection(db, 'liveRooms', pin, 'players'),
+      where('pin', '==', pin)
+    );
+    const unsub = onSnapshot(
+      playersQuery,
       (snap) => {
         const activeQ = getActiveQIndex();
         const list = snap.docs.map((d) =>
@@ -1111,10 +1118,19 @@ class NahwuFirebaseBridge {
       const room = firestoreDocToLiveRoom(snap.data() as Record<string, unknown>);
       if (room.phase === 'CLOSED') return null;
 
-      const playersSnap = await getDocs(collection(db, 'liveRooms', pin, 'players'));
-      room.players = playersSnap.docs.map((d) =>
-        firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, room.currentQIndex)
-      );
+      try {
+        const playersQuery = query(
+          collection(db, 'liveRooms', pin, 'players'),
+          where('pin', '==', pin)
+        );
+        const playersSnap = await getDocs(playersQuery);
+        room.players = playersSnap.docs.map((d) =>
+          firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, room.currentQIndex)
+        );
+      } catch (playersErr) {
+        console.warn('LiveRoom players initial list fallback:', playersErr);
+        room.players = [];
+      }
       return room;
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, roomPath);
@@ -1196,8 +1212,12 @@ class NahwuFirebaseBridge {
       }
     );
 
-    const playersUnsub = onSnapshot(
+    const playersQuery = query(
       collection(db, 'liveRooms', pin, 'players'),
+      where('pin', '==', pin)
+    );
+    const playersUnsub = onSnapshot(
+      playersQuery,
       (snap) => {
         const list = snap.docs.map((d) =>
           firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, latestQIndex)
