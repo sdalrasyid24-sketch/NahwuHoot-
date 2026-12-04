@@ -301,6 +301,90 @@ function extractReadableError(err: unknown): string {
 
 const PIN_CLEAN_REGEX = /^\d{6}$/;
 
+const TOKEN_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+
+function generateRandomToken(length = 48): string {
+  const bytes = new Uint8Array(length);
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let out = '';
+  for (let i = 0; i < length; i++) {
+    out += TOKEN_ALPHABET[bytes[i] % TOKEN_ALPHABET.length];
+  }
+  return out;
+}
+
+function sha256FallbackHexUpper(ascii: string): string {
+  const bytes = new TextEncoder().encode(ascii);
+  const K = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ]);
+  const H = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ]);
+  const bitLen = bytes.length * 8;
+  const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+  const padded = new Uint8Array(paddedLen);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+  const W = new Uint32Array(64);
+  const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+
+  for (let offset = 0; offset < paddedLen; offset += 64) {
+    for (let i = 0; i < 16; i++) W[i] = view.getUint32(offset + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+      const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0;
+    H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0;
+    H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return Array.from(H).map((v) => v.toString(16).padStart(8, '0')).join('').toUpperCase();
+}
+
+async function sha256HexUpper(input: string): Promise<string> {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.subtle?.digest) {
+    const data = new TextEncoder().encode(input);
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase();
+  }
+  return sha256FallbackHexUpper(input);
+}
+
 function buildLiveRoomMutableFields(room: LiveRoomStatePayload) {
   const safePhase =
     room.phase === 'QUESTION' ||
@@ -511,6 +595,8 @@ class NahwuFirebaseBridge {
   private unsubscribers: Unsubscribe[] = [];
   private liveUnsubs: Unsubscribe[] = [];
   private activeLiveRoomCreatedPins = new Set<string>();
+  private liveRoomHostSecrets = new Map<string, { hostUid: string; hostKey: string }>();
+  private liveWriteQueue: Promise<unknown> = Promise.resolve();
   private statusListeners: Array<(status: FirebaseSyncStatus) => void> = [];
   private packsCallback: ((packId: string, questions: AppQuestion[]) => void) | null = null;
   private defaultPacksRef: Record<string, AppPack> | null = null;
@@ -896,10 +982,38 @@ class NahwuFirebaseBridge {
   }
 
   // =========================================================================
-  // REAL-TIME LIVE ROOMS (CLOUD FIRESTORE — 100% KOMPATIBEL VERCEL)
+  // REAL-TIME LIVE ROOMS (CLOUD FIRESTORE — 100% KOMPATIBEL VERCEL TANPA POPUP GOOGLE)
   // =========================================================================
 
   isLiveHostReady(): boolean {
+    return true;
+  }
+
+  private enqueueLiveWrite<T>(task: () => Promise<T>): Promise<T> {
+    const next = this.liveWriteQueue.then(task, task);
+    this.liveWriteQueue = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  }
+
+  private async attachHostAuthUpdate(
+    batch: ReturnType<typeof writeBatch>,
+    pin: string
+  ): Promise<boolean> {
+    const secret = this.liveRoomHostSecrets.get(pin);
+    if (secret) {
+      const nonce = generateRandomToken(20);
+      const proof = await sha256HexUpper(`${nonce}:${secret.hostKey}`);
+      const hostAuthRef = doc(db, 'liveRooms', pin, 'hostAuth', 'secret');
+      batch.update(hostAuthRef, {
+        nonce,
+        proof,
+        updatedAt: serverTimestamp(),
+      });
+      return true;
+    }
     return Boolean(auth.currentUser && auth.currentUser.emailVerified);
   }
 
@@ -915,58 +1029,94 @@ class NahwuFirebaseBridge {
   }
 
   async hostPublishRoom(room: LiveRoomStatePayload): Promise<boolean> {
-    const user = auth.currentUser;
-    if (!user || !PIN_CLEAN_REGEX.test(String(room.pin || ''))) return false;
-
+    if (!PIN_CLEAN_REGEX.test(String(room.pin || ''))) return false;
     const pin = String(room.pin);
-    const roomRef = doc(db, 'liveRooms', pin);
-    const roomPath = `liveRooms/${pin}`;
-    const mutableFields = buildLiveRoomMutableFields(room);
 
-    try {
-      let existsInCloud = this.activeLiveRoomCreatedPins.has(pin);
-      if (!existsInCloud) {
-        const snap = await getDoc(roomRef);
-        existsInCloud = snap.exists();
-      }
+    return this.enqueueLiveWrite(async () => {
+      const roomRef = doc(db, 'liveRooms', pin);
+      const hostAuthRef = doc(db, 'liveRooms', pin, 'hostAuth', 'secret');
+      const roomPath = `liveRooms/${pin}`;
+      const mutableFields = buildLiveRoomMutableFields(room);
 
-      if (existsInCloud) {
-        await updateDoc(roomRef, mutableFields);
-      } else {
-        await setDoc(roomRef, {
-          pin,
-          hostUid: sanitizeId(user.uid, 128, 'admin'),
-          ...mutableFields,
-          createdAt: serverTimestamp(),
-        });
+      try {
+        let existsInCloud = this.activeLiveRoomCreatedPins.has(pin);
+        if (!existsInCloud) {
+          const snap = await getDoc(roomRef);
+          existsInCloud = snap.exists();
+        }
+
+        if (existsInCloud) {
+          const batch = writeBatch(db);
+          const authorized = await this.attachHostAuthUpdate(batch, pin);
+          if (!authorized) return false;
+          batch.update(roomRef, mutableFields);
+          await batch.commit();
+        } else {
+          const user = auth.currentUser;
+          const hostUid =
+            user && user.uid
+              ? sanitizeId(user.uid, 128, 'admin')
+              : `host_${generateRandomToken(16)}`;
+          const hostKey = generateRandomToken(48);
+          const nonce = generateRandomToken(20);
+          const proof = await sha256HexUpper(`${nonce}:${hostKey}`);
+
+          const batch = writeBatch(db);
+          batch.set(roomRef, {
+            pin,
+            hostUid,
+            ...mutableFields,
+            phase: 'LOBBY',
+            createdAt: serverTimestamp(),
+          });
+          batch.set(hostAuthRef, {
+            pin,
+            hostUid,
+            hostKey,
+            nonce,
+            proof,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+          this.liveRoomHostSecrets.set(pin, { hostUid, hostKey });
+        }
+
+        this.activeLiveRoomCreatedPins.add(pin);
+        return true;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, roomPath);
       }
-      this.activeLiveRoomCreatedPins.add(pin);
-      return true;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, roomPath);
-    }
+    });
   }
 
   async hostCloseRoom(pin: string, reason = 'Pengajar telah keluar dan menutup sesi kuis.'): Promise<void> {
-    const user = auth.currentUser;
     this.stopLiveRoomListeners();
-    if (!user || !PIN_CLEAN_REGEX.test(pin)) return;
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
 
-    const roomRef = doc(db, 'liveRooms', pin);
-    const roomPath = `liveRooms/${pin}`;
-    try {
-      const snap = await getDoc(roomRef);
-      if (snap.exists()) {
-        await updateDoc(roomRef, {
-          phase: 'CLOSED',
-          closeReason: clampString(reason, 200, 'Sesi kuis telah ditutup oleh Pengajar.'),
-          updatedAt: serverTimestamp(),
-        });
+    await this.enqueueLiveWrite(async () => {
+      const roomRef = doc(db, 'liveRooms', pin);
+      const roomPath = `liveRooms/${pin}`;
+      try {
+        const snap = await getDoc(roomRef);
+        if (snap.exists()) {
+          const batch = writeBatch(db);
+          const authorized = await this.attachHostAuthUpdate(batch, pin);
+          if (authorized) {
+            batch.update(roomRef, {
+              phase: 'CLOSED',
+              closeReason: clampString(reason, 200, 'Sesi kuis telah ditutup oleh Pengajar.'),
+              updatedAt: serverTimestamp(),
+            });
+            await batch.commit();
+          }
+        }
+        this.activeLiveRoomCreatedPins.delete(pin);
+        this.liveRoomHostSecrets.delete(pin);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, roomPath);
       }
-      this.activeLiveRoomCreatedPins.delete(pin);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, roomPath);
-    }
+    });
   }
 
   hostSubscribePlayers(
@@ -1000,19 +1150,24 @@ class NahwuFirebaseBridge {
   }
 
   async hostUpsertPlayers(pin: string, players: LiveRoomPlayerPayload[]): Promise<void> {
-    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
+    if (!PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
 
-    const batch = writeBatch(db);
-    for (const p of players.slice(0, 100)) {
-      const safeId = sanitizeId(p.id, 64, 'p');
-      const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
-      batch.set(pRef, buildLivePlayerCreatePayload(pin, p));
-    }
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, `liveRooms/${pin}/players`);
-    }
+    await this.enqueueLiveWrite(async () => {
+      const batch = writeBatch(db);
+      const authorized = await this.attachHostAuthUpdate(batch, pin);
+      if (!authorized) return;
+
+      for (const p of players.slice(0, 100)) {
+        const safeId = sanitizeId(p.id, 64, 'p');
+        const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
+        batch.set(pRef, buildLivePlayerCreatePayload(pin, p));
+      }
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `liveRooms/${pin}/players`);
+      }
+    });
   }
 
   async hostScorePlayer(
@@ -1020,55 +1175,16 @@ class NahwuFirebaseBridge {
     player: LiveRoomPlayerPayload,
     answeredQIndex: number
   ): Promise<void> {
-    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin)) return;
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
     const safeId = sanitizeId(player.id, 64, 'p');
     const pPath = `liveRooms/${pin}/players/${safeId}`;
-    const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
 
-    const answerOption =
-      typeof player.currentAnswer === 'number' && player.currentAnswer >= 0 && player.currentAnswer <= 3
-        ? player.currentAnswer
-        : -1;
-    const answerWords = Array.isArray(player.currentAnswer)
-      ? player.currentAnswer.map((w) => clampString(w, 80, '')).filter(Boolean).slice(0, 12)
-      : [];
+    await this.enqueueLiveWrite(async () => {
+      const batch = writeBatch(db);
+      const authorized = await this.attachHostAuthUpdate(batch, pin);
+      if (!authorized) return;
 
-    try {
-      await updateDoc(pRef, {
-        score: Math.max(0, Math.min(1000000, Math.floor(Number(player.score) || 0))),
-        lastDelta: Math.max(0, Math.min(5000, Math.floor(Number(player.lastDelta) || 0))),
-        lastBasePoints: Math.max(0, Math.min(2000, Math.floor(Number(player.lastBasePoints) || 0))),
-        lastStreakBonus: Math.max(0, Math.min(1000, Math.floor(Number(player.lastStreakBonus) || 0))),
-        streak: Math.max(0, Math.min(200, Math.floor(Number(player.streak) || 0))),
-        correctCount: Math.max(0, Math.min(200, Math.floor(Number(player.correctCount) || 0))),
-        answeredQIndex: Math.max(-1, Math.min(200, Math.floor(Number(answeredQIndex)))),
-        answerOption,
-        answerWords,
-        answerTimeLeft: Math.max(0, Math.min(120, Math.floor(Number(player.answerTimeLeft) || 0))),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, pPath);
-    }
-  }
-
-  async hostSyncAllPlayerScores(
-    pin: string,
-    players: LiveRoomPlayerPayload[],
-    answeredQIndexOverride?: number
-  ): Promise<void> {
-    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
-
-    const batch = writeBatch(db);
-    for (const player of players.slice(0, 100)) {
-      const safeId = sanitizeId(player.id, 64, 'p');
       const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
-      const ansQ =
-        typeof answeredQIndexOverride === 'number'
-          ? answeredQIndexOverride
-          : typeof player.answeredQIndex === 'number'
-            ? player.answeredQIndex
-            : -1;
       const answerOption =
         typeof player.currentAnswer === 'number' && player.currentAnswer >= 0 && player.currentAnswer <= 3
           ? player.currentAnswer
@@ -1084,29 +1200,87 @@ class NahwuFirebaseBridge {
         lastStreakBonus: Math.max(0, Math.min(1000, Math.floor(Number(player.lastStreakBonus) || 0))),
         streak: Math.max(0, Math.min(200, Math.floor(Number(player.streak) || 0))),
         correctCount: Math.max(0, Math.min(200, Math.floor(Number(player.correctCount) || 0))),
-        answeredQIndex: Math.max(-1, Math.min(200, Math.floor(ansQ))),
+        answeredQIndex: Math.max(-1, Math.min(200, Math.floor(Number(answeredQIndex)))),
         answerOption,
         answerWords,
         answerTimeLeft: Math.max(0, Math.min(120, Math.floor(Number(player.answerTimeLeft) || 0))),
         updatedAt: serverTimestamp(),
       });
-    }
-    try {
-      await batch.commit();
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${pin}/players`);
-    }
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, pPath);
+      }
+    });
+  }
+
+  async hostSyncAllPlayerScores(
+    pin: string,
+    players: LiveRoomPlayerPayload[],
+    answeredQIndexOverride?: number
+  ): Promise<void> {
+    if (!PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
+
+    await this.enqueueLiveWrite(async () => {
+      const batch = writeBatch(db);
+      const authorized = await this.attachHostAuthUpdate(batch, pin);
+      if (!authorized) return;
+
+      for (const player of players.slice(0, 100)) {
+        const safeId = sanitizeId(player.id, 64, 'p');
+        const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
+        const ansQ =
+          typeof answeredQIndexOverride === 'number'
+            ? answeredQIndexOverride
+            : typeof player.answeredQIndex === 'number'
+              ? player.answeredQIndex
+              : -1;
+        const answerOption =
+          typeof player.currentAnswer === 'number' && player.currentAnswer >= 0 && player.currentAnswer <= 3
+            ? player.currentAnswer
+            : -1;
+        const answerWords = Array.isArray(player.currentAnswer)
+          ? player.currentAnswer.map((w) => clampString(w, 80, '')).filter(Boolean).slice(0, 12)
+          : [];
+
+        batch.update(pRef, {
+          score: Math.max(0, Math.min(1000000, Math.floor(Number(player.score) || 0))),
+          lastDelta: Math.max(0, Math.min(5000, Math.floor(Number(player.lastDelta) || 0))),
+          lastBasePoints: Math.max(0, Math.min(2000, Math.floor(Number(player.lastBasePoints) || 0))),
+          lastStreakBonus: Math.max(0, Math.min(1000, Math.floor(Number(player.lastStreakBonus) || 0))),
+          streak: Math.max(0, Math.min(200, Math.floor(Number(player.streak) || 0))),
+          correctCount: Math.max(0, Math.min(200, Math.floor(Number(player.correctCount) || 0))),
+          answeredQIndex: Math.max(-1, Math.min(200, Math.floor(ansQ))),
+          answerOption,
+          answerWords,
+          answerTimeLeft: Math.max(0, Math.min(120, Math.floor(Number(player.answerTimeLeft) || 0))),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${pin}/players`);
+      }
+    });
   }
 
   async hostKickPlayerDoc(pin: string, playerId: string): Promise<void> {
-    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin)) return;
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
     const safeId = sanitizeId(playerId, 64, 'p');
     const pPath = `liveRooms/${pin}/players/${safeId}`;
-    try {
-      await deleteDoc(doc(db, 'liveRooms', pin, 'players', safeId));
-    } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, pPath);
-    }
+
+    await this.enqueueLiveWrite(async () => {
+      const batch = writeBatch(db);
+      const authorized = await this.attachHostAuthUpdate(batch, pin);
+      if (!authorized) return;
+      batch.delete(doc(db, 'liveRooms', pin, 'players', safeId));
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, pPath);
+      }
+    });
   }
 
   async playerLookupRoom(pin: string): Promise<LiveRoomStatePayload | null> {

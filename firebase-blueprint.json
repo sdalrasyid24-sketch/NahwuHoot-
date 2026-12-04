@@ -470,6 +470,67 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LiveRoomHostAuth": {
+      "title": "LiveRoomHostAuth",
+      "description": "Write-only cryptographic host secret document (read strictly denied) verifying room host mutations via SHA-256 nonce proofs.",
+      "type": "object",
+      "properties": {
+        "pin": {
+          "type": "string",
+          "description": "Parent 6-digit room PIN.",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Host session or Firebase Auth identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostKey": {
+          "type": "string",
+          "description": "High-entropy immutable secret key held only in host memory.",
+          "minLength": 32,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nonce": {
+          "type": "string",
+          "description": "Fresh per-mutation random nonce preventing replay.",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "proof": {
+          "type": "string",
+          "description": "Uppercase hex SHA-256 digest of nonce + ':' + hostKey.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9A-F]{64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room secret was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest authenticated host mutation."
+        }
+      },
+      "required": [
+        "pin",
+        "hostUid",
+        "hostKey",
+        "nonce",
+        "proof",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -488,6 +549,10 @@
     "/liveRooms/{pin}": {
       "schema": { "$ref": "#/entities/LiveRoom" },
       "description": "Real-time multiplayer quiz rooms keyed by 6-digit PIN."
+    },
+    "/liveRooms/{pin}/hostAuth/{authDocId}": {
+      "schema": { "$ref": "#/entities/LiveRoomHostAuth" },
+      "description": "Private write-only host proof document for atomic host verification."
     },
     "/liveRooms/{pin}/players/{playerId}": {
       "schema": { "$ref": "#/entities/LivePlayer" },

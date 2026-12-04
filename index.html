@@ -973,18 +973,18 @@
       }
 
       return `
-        <div class="rounded-2xl p-3.5 sm:p-4 bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="rounded-2xl p-3.5 sm:p-4 bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-black text-sky-950">Hubungkan Firebase (Bank Soal &amp; Live PIN Vercel)</p>
-              <p class="text-[11px] text-sky-800/90">
-                Hubungkan akun Google Admin agar bank soal tersimpan di Cloud Firestore dan PIN lobi bisa diakses mahasiswa lintas HP saat publish di Vercel.
+              <p class="text-xs sm:text-sm font-black text-emerald-950">Live Room &amp; PIN Otomatis Aktif di Cloud</p>
+              <p class="text-[11px] text-emerald-800/90">
+                Mahasiswa di HP bisa langsung masuk pakai PIN di atas tanpa login Google. Login Google di samping bersifat opsional khusus untuk menyinkronkan edit Bank Soal ke akun Admin.
               </p>
             </div>
           </div>
-          <button type="button" onclick="connectFirebaseGoogle()" ${fb.syncing ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black transition shadow-sm shrink-0 disabled:opacity-60">
-            ${fb.syncing ? 'Menghubungkan...' : '☁️ Hubungkan Firebase (Google)'}
+          <button type="button" onclick="connectFirebaseGoogle()" ${fb.syncing ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold transition shadow-sm shrink-0 disabled:opacity-60">
+            ${fb.syncing ? 'Menghubungkan...' : '☁️ Sinkron Bank Soal (Opsional)'}
           </button>
         </div>
         ${fb.error ? `
@@ -1738,21 +1738,18 @@
       if (st === 'synced') {
         return `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>PIN Live di Cloud (Siap di HP/Vercel)</span>`;
       }
-      if (st === 'syncing') {
-        return `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>Menerbitkan PIN ke Cloud...</span>`;
-      }
       if (st === 'error') {
         return `<button type="button" onclick="syncRoomToCloud()" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-rose-300 hover:text-rose-200 underline decoration-dotted">⚠️ Gagal terbit ke Cloud — Klik Coba Lagi</button>`;
       }
-      return `<button type="button" onclick="connectFirebaseGoogle()" class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300 hover:text-amber-200 underline decoration-dotted">⚠️ Klik Hubungkan Firebase agar PIN aktif di HP</button>`;
+      return `<span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300"><span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>Menerbitkan PIN ke Cloud...</span>`;
     }
 
     async function syncRoomToCloud() {
-      const fb = window.NahwuFirebase || await waitForFirebaseBridge(1200);
+      const fb = window.NahwuFirebase || await waitForFirebaseBridge(2500);
       if (!App.room.pin) return false;
       if (!fb || !fb.isLiveHostReady()) {
-        App.roomCloudStatus = 'need_firebase';
-        App.roomCloudError = '';
+        App.roomCloudStatus = 'error';
+        App.roomCloudError = 'Modul Firebase belum termuat.';
         updateHostPinStatusBadge();
         return false;
       }
@@ -1771,16 +1768,16 @@
           App.roomCloudStatus = 'synced';
           App.roomCloudError = '';
         } else {
-          App.roomCloudStatus = 'need_firebase';
+          App.roomCloudStatus = 'error';
         }
         updateHostPinStatusBadge();
         return Boolean(ok);
       } catch (err) {
-        const msg = err && err.message ? err.message : 'Gagal menerbitkan PIN ke Firebase.';
+        const msg = err && err.message ? err.message : 'Gagal menerbitkan PIN ke Cloud.';
         App.roomCloudStatus = 'error';
         App.roomCloudError = msg;
         updateHostPinStatusBadge();
-        showToast('Gagal menerbitkan PIN ke Cloud: pastikan login Google Admin yang terdaftar.', 'error');
+        showToast('Gagal menerbitkan PIN ke Cloud. Periksa koneksi internet lalu klik Coba Lagi.', 'error');
         return false;
       }
     }
@@ -1829,9 +1826,10 @@
       }
     }
 
-    function bindHostFirestorePlayers(pin) {
-      const fb = window.NahwuFirebase;
-      if (!fb || !fb.isLiveHostReady() || !pin) return;
+    async function bindHostFirestorePlayers(pin) {
+      if (!pin) return;
+      const fb = window.NahwuFirebase || await waitForFirebaseBridge(2500);
+      if (!fb || !fb.isLiveHostReady() || App.role !== 'HOST' || App.room.pin !== pin) return;
       fb.hostSubscribePlayers(pin, () => App.room.currentQIndex, handleFirestorePlayersForHost);
     }
 

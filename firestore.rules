@@ -60,6 +60,13 @@ service cloud.firestore {
         pin.matches('^[0-9]{6}$');
     }
 
+    function isVerifiedRoomHost(pin) {
+      return isAdmin() || (
+        exists(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret) &&
+        getAfter(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret).data.updatedAt == request.time
+      );
+    }
+
     // =========================================================================
     // Validation Blueprints (Synchronized with firebase-blueprint.json)
     // =========================================================================
@@ -214,6 +221,32 @@ service cloud.firestore {
         isValidWordList(data.qShuffledWords, 0, 12) &&
         data.qCorrect is int && data.qCorrect >= 0 && data.qCorrect <= 3 &&
         data.qExplanation is string && data.qExplanation.size() >= 0 && data.qExplanation.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHostAuth(data, pin) {
+      return data.keys().hasAll([
+          'pin', 'hostUid', 'hostKey', 'nonce', 'proof', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pin', 'hostUid', 'hostKey', 'nonce', 'proof', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPin(data.pin) &&
+        data.pin == pin &&
+        isValidId(data.hostUid) &&
+        data.hostKey is string &&
+        data.hostKey.size() >= 32 &&
+        data.hostKey.size() <= 64 &&
+        data.hostKey.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.nonce is string &&
+        data.nonce.size() >= 8 &&
+        data.nonce.size() <= 64 &&
+        data.nonce.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.proof is string &&
+        data.proof.size() == 64 &&
+        data.proof.matches('^[0-9A-F]{64}$') &&
+        data.proof == hashing.sha256(data.nonce + ':' + data.hostKey).toHexString() &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -399,36 +432,74 @@ service cloud.firestore {
         resource.data.hostUid == request.auth.uid
       );
 
-      allow create: if isVerifiedSignedIn() &&
-        isValidPin(pin) &&
+      allow create: if isValidPin(pin) &&
         isValidLiveRoom(incoming(), pin) &&
-        incoming().hostUid == request.auth.uid &&
+        incoming().phase == 'LOBBY' &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        isAdmin();
+        (
+          (isAdmin() && incoming().hostUid == request.auth.uid) ||
+          (
+            existsAfter(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret) &&
+            getAfter(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret).data.pin == pin &&
+            getAfter(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret).data.hostUid == incoming().hostUid &&
+            getAfter(/databases/$(database)/documents/liveRooms/$(pin)/hostAuth/secret).data.createdAt == request.time
+          )
+        );
 
-      allow update: if isVerifiedSignedIn() &&
-        isValidPin(pin) &&
+      allow update: if isValidPin(pin) &&
         isValidLiveRoom(incoming(), pin) &&
         incoming().pin == existing().pin &&
         incoming().hostUid == existing().hostUid &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        (
-          (
-            isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'packId', 'packTitle', 'timePerQuestion', 'phase', 'closeReason',
-              'currentQIndex', 'totalQuestions', 'timeLeft', 'questionStartTime',
-              'hasQuestion', 'qType', 'qPrompt', 'qArabic', 'qOptions',
-              'qWords', 'qShuffledWords', 'qCorrect', 'qExplanation', 'updatedAt'
-            ])
-          )
-        );
+        isVerifiedRoomHost(pin) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'packId', 'packTitle', 'timePerQuestion', 'phase', 'closeReason',
+          'currentQIndex', 'totalQuestions', 'timeLeft', 'questionStartTime',
+          'hasQuestion', 'qType', 'qPrompt', 'qArabic', 'qOptions',
+          'qWords', 'qShuffledWords', 'qCorrect', 'qExplanation', 'updatedAt'
+        ]);
 
       allow delete: if isVerifiedSignedIn() &&
         isValidPin(pin) &&
         isAdmin();
+
+      // =======================================================================
+      // Subcollection: /liveRooms/{pin}/hostAuth/{authDocId}
+      // Strictly write-only cryptographic secret proof for host mutations
+      // =======================================================================
+      match /hostAuth/{authDocId} {
+        allow read: if false;
+
+        allow create: if isValidPin(pin) &&
+          authDocId == 'secret' &&
+          isValidHostAuth(incoming(), pin) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/liveRooms/$(pin)) &&
+          getAfter(/databases/$(database)/documents/liveRooms/$(pin)).data.hostUid == incoming().hostUid;
+
+        allow update: if isValidPin(pin) &&
+          authDocId == 'secret' &&
+          isValidHostAuth(incoming(), pin) &&
+          incoming().pin == existing().pin &&
+          incoming().hostUid == existing().hostUid &&
+          incoming().hostKey == existing().hostKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().nonce != existing().nonce &&
+          incoming().proof == hashing.sha256(incoming().nonce + ':' + existing().hostKey).toHexString() &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nonce', 'proof', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/liveRooms/$(pin));
+
+        allow delete: if isVerifiedSignedIn() &&
+          isValidPin(pin) &&
+          authDocId == 'secret' &&
+          isAdmin();
+      }
 
       // =======================================================================
       // Subcollection: /liveRooms/{pin}/players/{playerId}
@@ -449,7 +520,7 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/liveRooms/$(pin)) &&
           get(/databases/$(database)/documents/liveRooms/$(pin)).data.phase == 'LOBBY' &&
           (
-            isAdmin() ||
+            isVerifiedRoomHost(pin) ||
             isFreshStudentJoin(incoming())
           );
 
@@ -465,7 +536,7 @@ service cloud.firestore {
           (
             // Tier 1: Host authoritative scoring & round reset
             (
-              isAdmin() &&
+              isVerifiedRoomHost(pin) &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'score', 'lastDelta', 'lastBasePoints', 'lastStreakBonus',
                 'streak', 'correctCount', 'answeredQIndex', 'answerOption',
@@ -486,7 +557,7 @@ service cloud.firestore {
 
         allow delete: if isValidPin(pin) &&
           isValidShortId(playerId) &&
-          isAdmin() &&
+          isVerifiedRoomHost(pin) &&
           exists(/databases/$(database)/documents/liveRooms/$(pin));
       }
     }
