@@ -200,6 +200,276 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LiveRoom": {
+      "title": "LiveRoom",
+      "description": "Real-time multiplayer quiz room keyed by a 6-digit PIN for serverless/Vercel multi-device synchronization.",
+      "type": "object",
+      "properties": {
+        "pin": {
+          "type": "string",
+          "description": "6-digit numeric room PIN.",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the Pengajar hosting this room.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packId": {
+          "type": "string",
+          "description": "Selected quiz pack ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packTitle": {
+          "type": "string",
+          "description": "Display title of the active quiz pack.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "timePerQuestion": {
+          "type": "integer",
+          "description": "Seconds per question (5 to 120)."
+        },
+        "phase": {
+          "type": "string",
+          "description": "Current lifecycle phase of the quiz room.",
+          "enum": ["LOBBY", "QUESTION", "LEADERBOARD", "FINAL", "CLOSED"]
+        },
+        "closeReason": {
+          "type": "string",
+          "description": "Reason shown to students when room is closed.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "currentQIndex": {
+          "type": "integer",
+          "description": "Active question index (-1 in lobby, 0..200 during play)."
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total number of questions in the active session (0..200)."
+        },
+        "timeLeft": {
+          "type": "integer",
+          "description": "Remaining countdown seconds for the active question (0..120)."
+        },
+        "questionStartTime": {
+          "type": "integer",
+          "description": "Epoch milliseconds when the current question started."
+        },
+        "hasQuestion": {
+          "type": "boolean",
+          "description": "Whether a current question payload is active."
+        },
+        "qType": {
+          "type": "string",
+          "description": "Active question type.",
+          "enum": ["mcq", "tf", "arrange"]
+        },
+        "qPrompt": {
+          "type": "string",
+          "description": "Active question text.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "qArabic": {
+          "type": "string",
+          "description": "Active Arabic prompt text.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "qOptions": {
+          "type": "array",
+          "description": "Bounded active options (0..4 strings)."
+        },
+        "qWords": {
+          "type": "array",
+          "description": "Bounded active correct words for arrange (0..12 strings)."
+        },
+        "qShuffledWords": {
+          "type": "array",
+          "description": "Bounded shuffled words for arrange (0..12 strings)."
+        },
+        "qCorrect": {
+          "type": "integer",
+          "description": "Active correct option index (0..3)."
+        },
+        "qExplanation": {
+          "type": "string",
+          "description": "Active grammar explanation.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room was opened."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the room state last updated."
+        }
+      },
+      "required": [
+        "pin",
+        "hostUid",
+        "packId",
+        "packTitle",
+        "timePerQuestion",
+        "phase",
+        "closeReason",
+        "currentQIndex",
+        "totalQuestions",
+        "timeLeft",
+        "questionStartTime",
+        "hasQuestion",
+        "qType",
+        "qPrompt",
+        "qArabic",
+        "qOptions",
+        "qWords",
+        "qShuffledWords",
+        "qCorrect",
+        "qExplanation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LivePlayer": {
+      "title": "LivePlayer",
+      "description": "Participant document inside a LiveRoom subcollection storing profile, current answer, and host-authoritative score.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Participant identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pin": {
+          "type": "string",
+          "description": "Parent 6-digit room PIN.",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[0-9]{6}$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Student display name.",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected avatar identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "avatarEmoji": {
+          "type": "string",
+          "description": "Selected avatar emoji.",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "avatarLabel": {
+          "type": "string",
+          "description": "Selected avatar label.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarBg": {
+          "type": "string",
+          "description": "Tailwind gradient background token.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "score": {
+          "type": "integer",
+          "description": "Host-authoritative total score (0..1000000)."
+        },
+        "lastDelta": {
+          "type": "integer",
+          "description": "Points earned on the latest question (0..5000)."
+        },
+        "lastBasePoints": {
+          "type": "integer",
+          "description": "Speed base points earned on the latest question (0..2000)."
+        },
+        "lastStreakBonus": {
+          "type": "integer",
+          "description": "Streak bonus points earned on the latest question (0..1000)."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Current consecutive correct answers (0..200)."
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Total correct answers in this session (0..200)."
+        },
+        "isBot": {
+          "type": "boolean",
+          "description": "Whether this player is a host-spawned bot."
+        },
+        "answeredQIndex": {
+          "type": "integer",
+          "description": "Index of the question the player most recently answered (-1..200)."
+        },
+        "answerOption": {
+          "type": "integer",
+          "description": "Selected option index for mcq/tf (-1 if none or arrange)."
+        },
+        "answerWords": {
+          "type": "array",
+          "description": "Selected ordered words for arrange questions (0..12 strings)."
+        },
+        "answerTimeLeft": {
+          "type": "integer",
+          "description": "Seconds remaining when scored by host (0..120)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when player joined the lobby."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when player record last updated."
+        }
+      },
+      "required": [
+        "id",
+        "pin",
+        "name",
+        "avatarId",
+        "avatarEmoji",
+        "avatarLabel",
+        "avatarBg",
+        "score",
+        "lastDelta",
+        "lastBasePoints",
+        "lastStreakBonus",
+        "streak",
+        "correctCount",
+        "isBot",
+        "answeredQIndex",
+        "answerOption",
+        "answerWords",
+        "answerTimeLeft",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -214,6 +484,14 @@
     "/quizPacks/{packId}/questions/{questionId}": {
       "schema": { "$ref": "#/entities/QuizQuestion" },
       "description": "Subcollection of quiz questions belonging to a parent QuizPack."
+    },
+    "/liveRooms/{pin}": {
+      "schema": { "$ref": "#/entities/LiveRoom" },
+      "description": "Real-time multiplayer quiz rooms keyed by 6-digit PIN."
+    },
+    "/liveRooms/{pin}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/LivePlayer" },
+      "description": "Subcollection of participants and answers inside an active LiveRoom."
     }
   }
 }

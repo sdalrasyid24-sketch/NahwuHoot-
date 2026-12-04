@@ -1,5 +1,5 @@
 /**
- * Security Rules Unit Specification & Dirty Dozen Payload Verification
+ * Security Rules Unit Specification & Dirty Dozen+ Payload Verification
  * Mirrors the exact invariants in firestore.rules and firebase-blueprint.json.
  */
 
@@ -21,37 +21,77 @@ export interface DirtyDozenCase {
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'sdalrasyid24@gmail.com';
 const ID_REGEX = /^[a-zA-Z0-9_-]+$/;
+const PIN_REGEX = /^[0-9]{6}$/;
 
 export function evaluateRuleInvariants(testCase: DirtyDozenCase): 'ALLOW' | 'PERMISSION_DENIED' {
   const { auth, path, operation, payload } = testCase;
 
-  // Catch-all safety net: only /admins, /quizPacks, /quizPacks/{packId}/questions allowed
   const isAdmins = /^\/admins\/[^/]+$/.test(path);
   const isPack = /^\/quizPacks\/[^/]+$/.test(path);
   const isQuestion = /^\/quizPacks\/[^/]+\/questions\/[^/]+$/.test(path);
-  if (!isAdmins && !isPack && !isQuestion) {
+  const isLiveRoomsList = path === '/liveRooms';
+  const isLiveRoom = /^\/liveRooms\/[^/]+$/.test(path);
+  const isLivePlayer = /^\/liveRooms\/[^/]+\/players\/[^/]+$/.test(path);
+
+  if (!isAdmins && !isPack && !isQuestion && !isLiveRoomsList && !isLiveRoom && !isLivePlayer) {
     return 'PERMISSION_DENIED';
   }
 
-  // Must be authenticated with verified email
+  const isVerifiedAdmin = Boolean(auth && auth.email_verified === true && auth.email === BOOTSTRAPPED_ADMIN_EMAIL);
+
+  if (isLiveRoomsList) {
+    if (!isVerifiedAdmin) return 'PERMISSION_DENIED';
+    return 'ALLOW';
+  }
+
+  if (isLiveRoom) {
+    const pin = path.split('/').filter(Boolean)[1];
+    if (!PIN_REGEX.test(pin || '')) return 'PERMISSION_DENIED';
+    if (operation === 'get') return 'ALLOW';
+    if (!isVerifiedAdmin) return 'PERMISSION_DENIED';
+    return 'ALLOW';
+  }
+
+  if (isLivePlayer) {
+    const segs = path.split('/').filter(Boolean);
+    const pin = segs[1];
+    const playerId = segs[3];
+    if (!PIN_REGEX.test(pin || '') || !playerId || playerId.length > 64 || !ID_REGEX.test(playerId)) {
+      return 'PERMISSION_DENIED';
+    }
+    if (operation === 'create' && payload && !isVerifiedAdmin) {
+      if (payload.score !== 0 || payload.isBot !== false || payload.streak !== 0) {
+        return 'PERMISSION_DENIED';
+      }
+    }
+    if (operation === 'update' && payload && !isVerifiedAdmin) {
+      const studentAllowed = new Set(['answeredQIndex', 'answerOption', 'answerWords', 'updatedAt']);
+      for (const k of Object.keys(payload)) {
+        if (!studentAllowed.has(k)) return 'PERMISSION_DENIED';
+      }
+    }
+    if (operation === 'delete' && !isVerifiedAdmin) {
+      return 'PERMISSION_DENIED';
+    }
+    return 'ALLOW';
+  }
+
+  // Must be authenticated with verified email for admin/pack/question paths
   if (!auth || auth.email_verified !== true) {
     return 'PERMISSION_DENIED';
   }
 
   const isBootstrappedAdmin = auth.email === BOOTSTRAPPED_ADMIN_EMAIL;
 
-  // Admins collection: only bootstrapped admin may create/delete
   if (isAdmins) {
     if (!isBootstrappedAdmin) return 'PERMISSION_DENIED';
     if (operation === 'update') return 'PERMISSION_DENIED';
   }
 
-  // Non-admins cannot read/write packs or questions
   if ((isPack || isQuestion) && !isBootstrappedAdmin) {
     return 'PERMISSION_DENIED';
   }
 
-  // Path ID hardening
   const segments = path.split('/').filter(Boolean);
   for (let i = 1; i < segments.length; i += 2) {
     const docId = segments[i];
@@ -199,9 +239,43 @@ export const DIRTY_DOZEN_CASES: DirtyDozenCase[] = [
     auth: { uid: 'admin_uid', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true },
     expectedResult: 'PERMISSION_DENIED',
   },
+  {
+    id: 13,
+    name: 'Student Forged Initial Score on Join',
+    path: '/liveRooms/123456/players/p_student1',
+    operation: 'create',
+    auth: null,
+    payload: { id: 'p_student1', pin: '123456', score: 9999, streak: 5, isBot: false },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 14,
+    name: 'Student Score Tampering on Answer Update',
+    path: '/liveRooms/123456/players/p_student1',
+    operation: 'update',
+    auth: null,
+    payload: { answeredQIndex: 0, answerOption: 1, score: 5000 },
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 15,
+    name: 'Unauthenticated Live Rooms Collection Scraping',
+    path: '/liveRooms',
+    operation: 'list',
+    auth: null,
+    expectedResult: 'PERMISSION_DENIED',
+  },
+  {
+    id: 16,
+    name: 'Student Hijacking / Closing Live Room',
+    path: '/liveRooms/123456',
+    operation: 'update',
+    auth: null,
+    payload: { phase: 'CLOSED' },
+    expectedResult: 'PERMISSION_DENIED',
+  },
 ];
 
-// Self-executing verification when run with tsx
 let failures = 0;
 for (const tc of DIRTY_DOZEN_CASES) {
   const actual = evaluateRuleInvariants(tc);

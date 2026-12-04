@@ -54,6 +54,12 @@ service cloud.firestore {
         id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidPin(pin) {
+      return pin is string &&
+        pin.size() == 6 &&
+        pin.matches('^[0-9]{6}$');
+    }
+
     // =========================================================================
     // Validation Blueprints (Synchronized with firebase-blueprint.json)
     // =========================================================================
@@ -99,23 +105,43 @@ service cloud.firestore {
       return item is string && item.size() >= 1 && item.size() <= 80;
     }
 
+    function isValidWordList(listVal, minLen, maxLen) {
+      return listVal is list &&
+        listVal.size() >= minLen &&
+        listVal.size() <= maxLen &&
+        (listVal.size() <= 0 || isValidWordItem(listVal[0])) &&
+        (listVal.size() <= 1 || isValidWordItem(listVal[1])) &&
+        (listVal.size() <= 2 || isValidWordItem(listVal[2])) &&
+        (listVal.size() <= 3 || isValidWordItem(listVal[3])) &&
+        (listVal.size() <= 4 || isValidWordItem(listVal[4])) &&
+        (listVal.size() <= 5 || isValidWordItem(listVal[5])) &&
+        (listVal.size() <= 6 || isValidWordItem(listVal[6])) &&
+        (listVal.size() <= 7 || isValidWordItem(listVal[7])) &&
+        (listVal.size() <= 8 || isValidWordItem(listVal[8])) &&
+        (listVal.size() <= 9 || isValidWordItem(listVal[9])) &&
+        (listVal.size() <= 10 || isValidWordItem(listVal[10])) &&
+        (listVal.size() <= 11 || isValidWordItem(listVal[11]));
+    }
+
+    function isValidOptionList(listVal, minLen, maxLen) {
+      return listVal is list &&
+        listVal.size() >= minLen &&
+        listVal.size() <= maxLen &&
+        (listVal.size() <= 0 || isValidOptionItem(listVal[0])) &&
+        (listVal.size() <= 1 || isValidOptionItem(listVal[1])) &&
+        (listVal.size() <= 2 || isValidOptionItem(listVal[2])) &&
+        (listVal.size() <= 3 || isValidOptionItem(listVal[3]));
+    }
+
     function isValidOptionsForType(data) {
       return (
         data.type == 'mcq' &&
-        data.options is list &&
-        data.options.size() == 4 &&
-        isValidOptionItem(data.options[0]) &&
-        isValidOptionItem(data.options[1]) &&
-        isValidOptionItem(data.options[2]) &&
-        isValidOptionItem(data.options[3]) &&
+        isValidOptionList(data.options, 4, 4) &&
         data.correct is int && data.correct >= 0 && data.correct <= 3 &&
         data.words is list && data.words.size() == 0
       ) || (
         data.type == 'tf' &&
-        data.options is list &&
-        data.options.size() == 2 &&
-        isValidOptionItem(data.options[0]) &&
-        isValidOptionItem(data.options[1]) &&
+        isValidOptionList(data.options, 2, 2) &&
         data.correct is int && data.correct >= 0 && data.correct <= 1 &&
         data.words is list && data.words.size() == 0
       ) || (
@@ -123,21 +149,7 @@ service cloud.firestore {
         data.options is list &&
         data.options.size() == 0 &&
         data.correct is int && data.correct == 0 &&
-        data.words is list &&
-        data.words.size() >= 2 &&
-        data.words.size() <= 12 &&
-        isValidWordItem(data.words[0]) &&
-        isValidWordItem(data.words[1]) &&
-        (data.words.size() <= 2 || isValidWordItem(data.words[2])) &&
-        (data.words.size() <= 3 || isValidWordItem(data.words[3])) &&
-        (data.words.size() <= 4 || isValidWordItem(data.words[4])) &&
-        (data.words.size() <= 5 || isValidWordItem(data.words[5])) &&
-        (data.words.size() <= 6 || isValidWordItem(data.words[6])) &&
-        (data.words.size() <= 7 || isValidWordItem(data.words[7])) &&
-        (data.words.size() <= 8 || isValidWordItem(data.words[8])) &&
-        (data.words.size() <= 9 || isValidWordItem(data.words[9])) &&
-        (data.words.size() <= 10 || isValidWordItem(data.words[10])) &&
-        (data.words.size() <= 11 || isValidWordItem(data.words[11]))
+        isValidWordList(data.words, 2, 12)
       );
     }
 
@@ -164,6 +176,97 @@ service cloud.firestore {
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
         isValidOptionsForType(data);
+    }
+
+    function isValidLiveRoom(data, pin) {
+      return data.keys().hasAll([
+          'pin', 'hostUid', 'packId', 'packTitle', 'timePerQuestion',
+          'phase', 'closeReason', 'currentQIndex', 'totalQuestions',
+          'timeLeft', 'questionStartTime', 'hasQuestion', 'qType',
+          'qPrompt', 'qArabic', 'qOptions', 'qWords', 'qShuffledWords',
+          'qCorrect', 'qExplanation', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'pin', 'hostUid', 'packId', 'packTitle', 'timePerQuestion',
+          'phase', 'closeReason', 'currentQIndex', 'totalQuestions',
+          'timeLeft', 'questionStartTime', 'hasQuestion', 'qType',
+          'qPrompt', 'qArabic', 'qOptions', 'qWords', 'qShuffledWords',
+          'qCorrect', 'qExplanation', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPin(data.pin) &&
+        data.pin == pin &&
+        isValidId(data.hostUid) &&
+        isValidShortId(data.packId) &&
+        data.packTitle is string && data.packTitle.size() >= 1 && data.packTitle.size() <= 160 &&
+        data.timePerQuestion is int && data.timePerQuestion >= 5 && data.timePerQuestion <= 120 &&
+        data.phase is string && data.phase in ['LOBBY', 'QUESTION', 'LEADERBOARD', 'FINAL', 'CLOSED'] &&
+        data.closeReason is string && data.closeReason.size() >= 0 && data.closeReason.size() <= 200 &&
+        data.currentQIndex is int && data.currentQIndex >= -1 && data.currentQIndex <= 200 &&
+        data.totalQuestions is int && data.totalQuestions >= 0 && data.totalQuestions <= 200 &&
+        data.timeLeft is int && data.timeLeft >= 0 && data.timeLeft <= 120 &&
+        data.questionStartTime is int && data.questionStartTime >= 0 &&
+        data.hasQuestion is bool &&
+        data.qType is string && data.qType in ['mcq', 'tf', 'arrange'] &&
+        data.qPrompt is string && data.qPrompt.size() >= 0 && data.qPrompt.size() <= 500 &&
+        data.qArabic is string && data.qArabic.size() >= 0 && data.qArabic.size() <= 500 &&
+        isValidOptionList(data.qOptions, 0, 4) &&
+        isValidWordList(data.qWords, 0, 12) &&
+        isValidWordList(data.qShuffledWords, 0, 12) &&
+        data.qCorrect is int && data.qCorrect >= 0 && data.qCorrect <= 3 &&
+        data.qExplanation is string && data.qExplanation.size() >= 0 && data.qExplanation.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLivePlayer(data, pin, playerId) {
+      return data.keys().hasAll([
+          'id', 'pin', 'name', 'avatarId', 'avatarEmoji', 'avatarLabel', 'avatarBg',
+          'score', 'lastDelta', 'lastBasePoints', 'lastStreakBonus', 'streak',
+          'correctCount', 'isBot', 'answeredQIndex', 'answerOption', 'answerWords',
+          'answerTimeLeft', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'pin', 'name', 'avatarId', 'avatarEmoji', 'avatarLabel', 'avatarBg',
+          'score', 'lastDelta', 'lastBasePoints', 'lastStreakBonus', 'streak',
+          'correctCount', 'isBot', 'answeredQIndex', 'answerOption', 'answerWords',
+          'answerTimeLeft', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        data.id == playerId &&
+        isValidPin(data.pin) &&
+        data.pin == pin &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+        isValidShortId(data.avatarId) &&
+        data.avatarEmoji is string && data.avatarEmoji.size() >= 1 && data.avatarEmoji.size() <= 16 &&
+        data.avatarLabel is string && data.avatarLabel.size() >= 1 && data.avatarLabel.size() <= 40 &&
+        data.avatarBg is string && data.avatarBg.size() >= 1 && data.avatarBg.size() <= 80 &&
+        data.score is int && data.score >= 0 && data.score <= 1000000 &&
+        data.lastDelta is int && data.lastDelta >= 0 && data.lastDelta <= 5000 &&
+        data.lastBasePoints is int && data.lastBasePoints >= 0 && data.lastBasePoints <= 2000 &&
+        data.lastStreakBonus is int && data.lastStreakBonus >= 0 && data.lastStreakBonus <= 1000 &&
+        data.streak is int && data.streak >= 0 && data.streak <= 200 &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 200 &&
+        data.isBot is bool &&
+        data.answeredQIndex is int && data.answeredQIndex >= -1 && data.answeredQIndex <= 200 &&
+        data.answerOption is int && data.answerOption >= -1 && data.answerOption <= 3 &&
+        isValidWordList(data.answerWords, 0, 12) &&
+        data.answerTimeLeft is int && data.answerTimeLeft >= 0 && data.answerTimeLeft <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isFreshStudentJoin(data) {
+      return data.isBot == false &&
+        data.score == 0 &&
+        data.lastDelta == 0 &&
+        data.lastBasePoints == 0 &&
+        data.lastStreakBonus == 0 &&
+        data.streak == 0 &&
+        data.correctCount == 0 &&
+        data.answeredQIndex == -1 &&
+        data.answerOption == -1 &&
+        data.answerWords.size() == 0 &&
+        data.answerTimeLeft == 0;
     }
 
     // =========================================================================
@@ -280,6 +383,111 @@ service cloud.firestore {
           isValidShortId(questionId) &&
           isAdmin() &&
           exists(/databases/$(database)/documents/quizPacks/$(packId));
+      }
+    }
+
+    // =========================================================================
+    // Collection: /liveRooms/{pin}
+    // =========================================================================
+    match /liveRooms/{pin} {
+      // PIN-gated single-document read so students can join by exact 6-digit PIN
+      allow get: if isValidPin(pin);
+
+      // Listing rooms is strictly restricted to admins / host
+      allow list: if isBootstrappedAdmin() || (
+        isVerifiedSignedIn() &&
+        resource.data.hostUid == request.auth.uid
+      );
+
+      allow create: if isVerifiedSignedIn() &&
+        isValidPin(pin) &&
+        isValidLiveRoom(incoming(), pin) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedSignedIn() &&
+        isValidPin(pin) &&
+        isValidLiveRoom(incoming(), pin) &&
+        incoming().pin == existing().pin &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'packId', 'packTitle', 'timePerQuestion', 'phase', 'closeReason',
+              'currentQIndex', 'totalQuestions', 'timeLeft', 'questionStartTime',
+              'hasQuestion', 'qType', 'qPrompt', 'qArabic', 'qOptions',
+              'qWords', 'qShuffledWords', 'qCorrect', 'qExplanation', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedSignedIn() &&
+        isValidPin(pin) &&
+        isAdmin();
+
+      // =======================================================================
+      // Subcollection: /liveRooms/{pin}/players/{playerId}
+      // =======================================================================
+      match /players/{playerId} {
+        allow get: if isValidPin(pin) &&
+          isValidShortId(playerId) &&
+          exists(/databases/$(database)/documents/liveRooms/$(pin));
+
+        allow list: if isValidPin(pin) &&
+          resource.data.pin == pin;
+
+        allow create: if isValidPin(pin) &&
+          isValidShortId(playerId) &&
+          isValidLivePlayer(incoming(), pin, playerId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/liveRooms/$(pin)) &&
+          get(/databases/$(database)/documents/liveRooms/$(pin)).data.phase == 'LOBBY' &&
+          (
+            isAdmin() ||
+            isFreshStudentJoin(incoming())
+          );
+
+        allow update: if isValidPin(pin) &&
+          isValidShortId(playerId) &&
+          isValidLivePlayer(incoming(), pin, playerId) &&
+          incoming().id == existing().id &&
+          incoming().pin == existing().pin &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/liveRooms/$(pin)) &&
+          get(/databases/$(database)/documents/liveRooms/$(pin)).data.phase != 'CLOSED' &&
+          (
+            // Tier 1: Host authoritative scoring & round reset
+            (
+              isAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'score', 'lastDelta', 'lastBasePoints', 'lastStreakBonus',
+                'streak', 'correctCount', 'answeredQIndex', 'answerOption',
+                'answerWords', 'answerTimeLeft', 'updatedAt'
+              ])
+            ) ||
+            // Tier 2: Student locks a single answer during active QUESTION phase
+            (
+              existing().isBot == false &&
+              get(/databases/$(database)/documents/liveRooms/$(pin)).data.phase == 'QUESTION' &&
+              incoming().answeredQIndex == get(/databases/$(database)/documents/liveRooms/$(pin)).data.currentQIndex &&
+              existing().answeredQIndex != incoming().answeredQIndex &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'answeredQIndex', 'answerOption', 'answerWords', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidPin(pin) &&
+          isValidShortId(playerId) &&
+          isAdmin() &&
+          exists(/databases/$(database)/documents/liveRooms/$(pin));
       }
     }
   }

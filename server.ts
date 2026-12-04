@@ -5,6 +5,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
 import { WebSocketServer, WebSocket } from 'ws';
+import {
+  createSessionToken,
+  extractBearerToken,
+  verifyAdminCredentials,
+  verifySessionToken,
+} from './api/_auth.ts';
 
 interface PlayerAvatar {
   id: string;
@@ -77,63 +83,17 @@ const __dirname = path.dirname(__filename);
 
 const PIN_REGEX = /^\d{6}$/;
 const ROOM_TTL_MS = 4 * 60 * 60 * 1000; // 4 jam
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 const LOGIN_WINDOW_MS = 5 * 60 * 1000; // 5 menit
 const MAX_LOGIN_ATTEMPTS = 15;
 
-// Salted scrypt hash untuk kredensial default jika ADMIN_PASSWORD env tidak disetel
-const DEFAULT_ADMIN_USER = 'admin';
-const DEFAULT_ADMIN_SALT = 'nahwuhoot_mahad_v1_salt';
-const DEFAULT_ADMIN_HASH_HEX =
-  'c815e2ad0a3d91f544b774f293794dd4f5b7863c7465db04821ddfa7b1e897f4a495050dc1eeb3b3838105756d23dbb7dc9a2de8510d61789b871705d8cc096f';
-
 const rooms = new Map<string, StoredRoom>();
 const clientMeta = new WeakMap<WebSocket, ClientMeta>();
-const adminSessions = new Map<string, AdminSession>();
+const revokedTokens = new Set<string>();
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function safeEqualHex(aHex: string, bHex: string): boolean {
-  const aBuf = Buffer.from(aHex, 'hex');
-  const bBuf = Buffer.from(bHex, 'hex');
-  if (aBuf.length !== bBuf.length) return false;
-  return crypto.timingSafeEqual(aBuf, bBuf);
-}
-
-function verifyAdminCredentials(username: string, password: string): boolean {
-  const expectedUser = (process.env.ADMIN_USERNAME || DEFAULT_ADMIN_USER).trim();
-  const userHashA = crypto.createHash('sha256').update(username.trim()).digest('hex');
-  const userHashB = crypto.createHash('sha256').update(expectedUser).digest('hex');
-  const userMatch = safeEqualHex(userHashA, userHashB);
-
-  const envPassword = process.env.ADMIN_PASSWORD;
-  let passMatch = false;
-  if (envPassword && envPassword.length > 0) {
-    const passHashA = crypto.scryptSync(password, DEFAULT_ADMIN_SALT, 64).toString('hex');
-    const passHashB = crypto.scryptSync(envPassword, DEFAULT_ADMIN_SALT, 64).toString('hex');
-    passMatch = safeEqualHex(passHashA, passHashB);
-  } else {
-    const derived = crypto.scryptSync(password, DEFAULT_ADMIN_SALT, 64).toString('hex');
-    passMatch = safeEqualHex(derived, DEFAULT_ADMIN_HASH_HEX);
-  }
-
-  return userMatch && passMatch;
-}
-
-function extractBearerToken(authHeader?: string): string | null {
-  if (!authHeader || typeof authHeader !== 'string') return null;
-  const match = authHeader.match(/^Bearer\s+([a-f0-9]{64})$/i);
-  return match ? match[1] : null;
-}
-
 function getValidSession(token?: string | null): AdminSession | null {
-  if (!token) return null;
-  const session = adminSessions.get(token);
-  if (!session) return null;
-  if (Date.now() > session.expiresAt) {
-    adminSessions.delete(token);
-    return null;
-  }
-  return session;
+  if (!token || revokedTokens.has(token)) return null;
+  return verifySessionToken(token);
 }
 
 function sendJson(ws: WebSocket | null, data: unknown): void {
@@ -233,11 +193,6 @@ setInterval(() => {
       rooms.delete(pin);
     }
   }
-  for (const [token, session] of adminSessions.entries()) {
-    if (now > session.expiresAt) {
-      adminSessions.delete(token);
-    }
-  }
   for (const [ip, record] of loginAttempts.entries()) {
     if (now > record.resetAt) {
       loginAttempts.delete(ip);
@@ -281,12 +236,8 @@ async function startServer() {
     }
 
     loginAttempts.delete(clientIp);
-    const token = crypto.randomBytes(32).toString('hex');
     const cleanUser = username.trim();
-    adminSessions.set(token, {
-      username: cleanUser,
-      expiresAt: now + SESSION_TTL_MS,
-    });
+    const token = createSessionToken(cleanUser);
 
     res.json({ ok: true, token, username: cleanUser });
   });
@@ -304,7 +255,7 @@ async function startServer() {
   app.post('/api/admin/logout', (req, res) => {
     const token = extractBearerToken(req.headers.authorization);
     if (token) {
-      adminSessions.delete(token);
+      revokedTokens.add(token);
     }
     res.json({ ok: true });
   });

@@ -168,7 +168,7 @@
 
   <!-- Navbar Atas Ringkas (Ramah Layar HP & Desktop) -->
   <header class="w-full h-14 sm:h-16 px-3 sm:px-6 flex items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 backdrop-blur-md sticky top-0 z-40">
-    <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="confirmGoHome()">
+    <div class="flex items-center gap-2.5 cursor-pointer min-w-0 select-none" onclick="handleBrandTap()">
       <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-700 flex items-center justify-center shadow-sm text-white font-black text-lg sm:text-xl shrink-0">
         ن
       </div>
@@ -858,7 +858,15 @@
       firebaseBridgeBound = true;
 
       fb.onStatusChange((status) => {
+        const wasConnected = Boolean(App.firebase && App.firebase.connected);
         App.firebase = status;
+        if (status.connected && status.user && !wasConnected && App.role === 'HOST' && App.room.pin) {
+          syncRoomToCloud();
+          bindHostFirestorePlayers(App.room.pin);
+          if (Array.isArray(App.room.players) && App.room.players.length > 0) {
+            fb.hostUpsertPlayers(App.room.pin, App.room.players).catch(() => {});
+          }
+        }
         if (App.screen === 'HOST_LOBBY' || App.screen === 'HOST_EDITOR' || App.screen === 'HOST_LOGIN') {
           render();
         }
@@ -924,11 +932,11 @@
               <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs sm:text-sm font-black text-emerald-900">Bank Soal Tersimpan di Firebase</span>
+                  <span class="text-xs sm:text-sm font-black text-emerald-900">Bank Soal &amp; Live Room Aktif di Firebase</span>
                   ${fb.syncing ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Menyinkronkan...</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[10px] font-extrabold">Tersinkron</span>'}
                 </div>
                 <p class="text-[11px] text-emerald-800/85 truncate">
-                  Akun: <strong>${escapeHtml(fb.user.email || fb.user.displayName || 'Admin Google')}</strong> • Semua soal otomatis tersimpan di Cloud Firestore.
+                  Akun: <strong>${escapeHtml(fb.user.email || fb.user.displayName || 'Admin Google')}</strong> • Soal &amp; PIN Lobi tersinkron lintas perangkat (siap Vercel &amp; HP).
                 </p>
               </div>
             </div>
@@ -949,9 +957,9 @@
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
             <div class="min-w-0">
-              <p class="text-xs sm:text-sm font-black text-sky-950">Simpan &amp; Sinkronkan Bank Soal ke Firebase</p>
+              <p class="text-xs sm:text-sm font-black text-sky-950">Hubungkan Firebase (Bank Soal &amp; Live PIN Vercel)</p>
               <p class="text-[11px] text-sky-800/90">
-                Hubungkan akun Google Admin agar seluruh 72 soal &amp; hasil edit tersimpan permanen di Cloud Firestore antar perangkat.
+                Hubungkan akun Google Admin agar bank soal tersimpan di Cloud Firestore dan PIN lobi bisa diakses mahasiswa lintas HP saat publish di Vercel.
               </p>
             </div>
           </div>
@@ -1154,6 +1162,9 @@
     let bc = null;
     let wsClient = null;
     let wsReconnectTimer = null;
+    let wsEverOpened = false;
+    let wsFailCount = 0;
+    let wsDisabled = false;
     const wsPendingQueue = [];
 
     try {
@@ -1168,6 +1179,7 @@
     }
 
     function connectRealtimeSocket() {
+      if (wsDisabled) return;
       if (wsClient && (wsClient.readyState === WebSocket.OPEN || wsClient.readyState === WebSocket.CONNECTING)) {
         return;
       }
@@ -1176,6 +1188,8 @@
         wsClient = ws;
 
         ws.onopen = () => {
+          wsEverOpened = true;
+          wsFailCount = 0;
           while (wsPendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
             const queued = wsPendingQueue.shift();
             try { ws.send(queued); } catch (e) {}
@@ -1200,6 +1214,15 @@
 
         ws.onclose = () => {
           if (wsClient === ws) wsClient = null;
+          if (!wsEverOpened) {
+            wsFailCount += 1;
+            // Di lingkungan serverless seperti Vercel (/ws tidak tersedia), hentikan reconnect berulang dan gunakan Firestore Live Rooms
+            if (wsFailCount >= 2) {
+              wsDisabled = true;
+              wsPendingQueue.length = 0;
+              return;
+            }
+          }
           if (!wsReconnectTimer) {
             wsReconnectTimer = setTimeout(() => {
               wsReconnectTimer = null;
@@ -1211,10 +1234,13 @@
         ws.onerror = () => {
           try { ws.close(); } catch (e) {}
         };
-      } catch (e) {}
+      } catch (e) {
+        wsDisabled = true;
+      }
     }
 
     function sendWsMessage(type, payload) {
+      if (wsDisabled) return false;
       const envelope = { type, payload, ts: Date.now() };
       if (App.adminToken && (type === 'ROOM_SYNC' || type === 'ROOM_CLOSE')) {
         envelope.token = App.adminToken;
@@ -1236,7 +1262,7 @@
     function broadcastEvent(type, payload) {
       const msg = { type, payload, ts: Date.now() };
       const sentViaWs = sendWsMessage(type, payload);
-      if (type === 'ROOM_SYNC' && payload && payload.pin && !sentViaWs && App.adminToken) {
+      if (type === 'ROOM_SYNC' && payload && payload.pin && !sentViaWs && !wsDisabled && App.adminToken) {
         fetch(`/api/rooms/${encodeURIComponent(payload.pin)}/sync`, {
           method: 'POST',
           headers: {
@@ -1491,9 +1517,13 @@
     function forceKickPlayerToLanding(reasonMessage) {
       clearTimers();
       stopConfetti();
+      if (window.NahwuFirebase) {
+        window.NahwuFirebase.stopLiveRoomListeners();
+      }
       App.screen = 'LANDING';
       App.role = null;
       App.me.enteredPin = '';
+      App.me.usingFirestore = false;
       App.me.answeredQIndex = -1;
       App.me.selectedOption = null;
       App.me.arrangeSelection = [];
@@ -1660,16 +1690,80 @@
       );
     }
 
+    function syncRoomToCloud() {
+      const fb = window.NahwuFirebase;
+      if (!fb || !fb.isLiveHostReady() || !App.room.pin) return;
+      const pack = QUIZ_PACKS[App.room.packId];
+      fb.hostPublishRoom({
+        ...App.room,
+        packTitle: pack ? pack.title : 'Kuis Nahwu-Sharaf',
+        totalQuestions: Array.isArray(App.room.questions) ? App.room.questions.length : 0
+      }).catch(() => {});
+    }
+
+    function handleFirestorePlayersForHost(cloudPlayers) {
+      if (App.role !== 'HOST' || !App.room.pin) return;
+      let lobbyChanged = false;
+
+      cloudPlayers.forEach(cp => {
+        if (!cp || !cp.id || cp.isBot) return;
+        const existing = App.room.players.find(p => p.id === cp.id);
+        if (!existing && App.room.phase === 'LOBBY') {
+          App.room.players.push({
+            id: cp.id,
+            name: cp.name,
+            avatar: cp.avatar,
+            score: 0,
+            lastDelta: 0,
+            lastBasePoints: 0,
+            lastStreakBonus: 0,
+            streak: 0,
+            correctCount: 0,
+            isBot: false,
+            currentAnswer: null,
+            answerTimeLeft: 0
+          });
+          SoundFX.join();
+          showToast(`${cp.avatar.emoji} ${cp.name} baru saja bergabung!`, 'info');
+          lobbyChanged = true;
+        } else if (
+          existing &&
+          App.room.phase === 'QUESTION' &&
+          cp.answeredQIndex === App.room.currentQIndex &&
+          cp.currentAnswer !== null &&
+          existing.currentAnswer === null
+        ) {
+          hostReceiveAnswer(cp.id, App.room.currentQIndex, cp.currentAnswer);
+        }
+      });
+
+      if (lobbyChanged) {
+        broadcastEvent('ROOM_SYNC', App.room);
+        if (App.screen === 'HOST_LOBBY') {
+          render();
+        }
+      }
+    }
+
+    function bindHostFirestorePlayers(pin) {
+      const fb = window.NahwuFirebase;
+      if (!fb || !fb.isLiveHostReady() || !pin) return;
+      fb.hostSubscribePlayers(pin, () => App.room.currentQIndex, handleFirestorePlayersForHost);
+    }
+
     function closeActiveHostRoom() {
       const activePin = App.room.pin;
       if (!activePin) return;
       const closePayload = { pin: activePin, reason: 'Pengajar telah keluar dan menutup sesi kuis.' };
       sendWsMessage('ROOM_CLOSE', closePayload);
-      if (App.adminToken) {
+      if (App.adminToken && !wsDisabled) {
         fetch(`/api/rooms/${encodeURIComponent(activePin)}/close`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${App.adminToken}` }
         }).catch(() => {});
+      }
+      if (window.NahwuFirebase) {
+        window.NahwuFirebase.hostCloseRoom(activePin, closePayload.reason).catch(() => {});
       }
       if (bc) {
         try { bc.postMessage({ type: 'ROOM_CLOSED', payload: closePayload, ts: Date.now() }); } catch (e) {}
@@ -1697,36 +1791,41 @@
         timeLeft: 20
       };
       App.screen = 'HOST_LOBBY';
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
+      bindHostFirestorePlayers(App.room.pin);
       render();
     }
 
-    function syncRoomToAll() {
+    function syncRoomToAll(options = { cloud: true }) {
       broadcastEvent('ROOM_SYNC', App.room);
+      if (!options || options.cloud !== false) {
+        syncRoomToCloud();
+      }
     }
 
     function hostChangePack(packId) {
       App.room.packId = packId;
       App.room.questions = prepareQuestions(packId);
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
       render();
     }
 
     function hostChangeTimer(seconds) {
       App.room.timePerQuestion = Number(seconds);
       App.room.timeLeft = Number(seconds);
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
       render();
     }
 
     function hostAddBots(count = 5) {
       SoundFX.join();
       let added = 0;
+      const newlyAddedBots = [];
       for (let i = 0; i < BOT_PROFILES.length && added < count; i++) {
         const bp = BOT_PROFILES[i];
         const exists = App.room.players.some(p => p.name === bp.name);
         if (!exists) {
-          App.room.players.push({
+          const botObj = {
             id: 'bot_' + Date.now() + '_' + i,
             name: bp.name,
             avatar: bp.avatar,
@@ -1740,16 +1839,21 @@
             isBot: true,
             currentAnswer: null,
             answerTimeLeft: 0
-          });
+          };
+          App.room.players.push(botObj);
+          newlyAddedBots.push(botObj);
           added++;
         }
       }
       if (added > 0) {
+        if (window.NahwuFirebase && window.NahwuFirebase.isLiveHostReady() && App.room.pin) {
+          window.NahwuFirebase.hostUpsertPlayers(App.room.pin, newlyAddedBots).catch(() => {});
+        }
         showToast(`${added} peserta bot simulasi bergabung ke lobi!`, 'success');
       } else {
         showToast('Semua bot simulasi sudah berada di lobi.', 'warn');
       }
-      syncRoomToAll();
+      syncRoomToAll({ cloud: false });
       render();
     }
 
@@ -1757,7 +1861,7 @@
       if (App.room.phase !== 'LOBBY') return;
       const exists = App.room.players.find(p => p.id === player.id);
       if (!exists) {
-        App.room.players.push({
+        const newPlayer = {
           ...player,
           score: 0,
           lastDelta: 0,
@@ -1768,17 +1872,21 @@
           isBot: false,
           currentAnswer: null,
           answerTimeLeft: 0
-        });
+        };
+        App.room.players.push(newPlayer);
         SoundFX.join();
         showToast(`${player.avatar.emoji} ${player.name} baru saja bergabung!`, 'info');
-        syncRoomToAll();
+        syncRoomToAll({ cloud: false });
         render();
       }
     }
 
     function hostKickPlayer(playerId) {
       App.room.players = App.room.players.filter(p => p.id !== playerId);
-      syncRoomToAll();
+      if (window.NahwuFirebase && window.NahwuFirebase.isLiveHostReady() && App.room.pin) {
+        window.NahwuFirebase.hostKickPlayerDoc(App.room.pin, playerId).catch(() => {});
+      }
+      syncRoomToAll({ cloud: false });
       render();
     }
 
@@ -1805,6 +1913,9 @@
         p.correctCount = 0;
         p.currentAnswer = null;
       });
+      if (window.NahwuFirebase && window.NahwuFirebase.isLiveHostReady() && App.room.pin) {
+        window.NahwuFirebase.hostSyncAllPlayerScores(App.room.pin, App.room.players, -1).catch(() => {});
+      }
       hostLaunchQuestion(0);
     }
 
@@ -1823,7 +1934,7 @@
       });
 
       App.screen = 'HOST_QUESTION';
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
       render();
 
       // Jadwalkan jawaban bot secara realistis sesuai tipe soal (mcq / tf / arrange)
@@ -1850,14 +1961,14 @@
         App.botTimeouts.push(t);
       });
 
-      // Jalankan countdown timer real-time
+      // Jalankan countdown timer real-time (hindari spam write ke Firestore tiap detik)
       App.timerInterval = setInterval(() => {
         App.room.timeLeft = Math.max(0, App.room.timeLeft - 1);
         if (App.room.timeLeft <= 5 && App.room.timeLeft > 0) {
           SoundFX.tick();
         }
         updateTimerUI();
-        syncRoomToAll();
+        syncRoomToAll({ cloud: false });
 
         if (App.room.timeLeft <= 0) {
           hostFinishQuestion();
@@ -1893,7 +2004,11 @@
         player.lastStreakBonus = 0;
       }
 
-      syncRoomToAll();
+      if (window.NahwuFirebase && window.NahwuFirebase.isLiveHostReady() && App.room.pin) {
+        window.NahwuFirebase.hostScorePlayer(App.room.pin, player, qIndex).catch(() => {});
+      }
+
+      syncRoomToAll({ cloud: false });
 
       // Perbarui indikator jumlah yang sudah menjawab & live top-5 tanpa reset seluruh halaman
       updateLiveAnswerStats();
@@ -1924,10 +2039,14 @@
         }
       });
 
+      if (window.NahwuFirebase && window.NahwuFirebase.isLiveHostReady() && App.room.pin) {
+        window.NahwuFirebase.hostSyncAllPlayerScores(App.room.pin, App.room.players).catch(() => {});
+      }
+
       App.screen = 'HOST_LEADERBOARD';
       SoundFX.correct();
 
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
       render();
     }
 
@@ -1944,7 +2063,7 @@
       clearTimers();
       App.room.phase = 'FINAL';
       App.screen = 'HOST_FINAL';
-      syncRoomToAll();
+      syncRoomToAll({ cloud: true });
       SoundFX.podium();
       render();
       launchConfetti();
@@ -2193,6 +2312,68 @@
       render();
     }
 
+    function startStudentLocalTimer() {
+      clearTimers();
+      App.timerInterval = setInterval(() => {
+        if (App.role !== 'PLAYER' || App.room.phase !== 'QUESTION') {
+          clearTimers();
+          return;
+        }
+        if (App.room.questionStartTime > 0) {
+          const elapsed = Math.floor((Date.now() - App.room.questionStartTime) / 1000);
+          App.room.timeLeft = Math.max(0, App.room.timePerQuestion - elapsed);
+        } else {
+          App.room.timeLeft = Math.max(0, App.room.timeLeft - 1);
+        }
+        updateTimerUI();
+      }, 500);
+    }
+
+    function bindStudentFirestoreRoom(pin) {
+      const fb = window.NahwuFirebase;
+      if (!fb || !pin) return;
+      fb.playerSubscribeRoom(
+        pin,
+        (cloudRoom) => {
+          if (App.role !== 'PLAYER' || App.me.enteredPin !== pin) return;
+          const prevPhase = App.room.phase;
+          const prevQ = App.room.currentQIndex;
+          const keptPlayers = Array.isArray(App.room.players) ? App.room.players : [];
+          App.room = {
+            ...cloudRoom,
+            players: keptPlayers
+          };
+          if (App.room.phase === 'QUESTION' && App.room.questionStartTime > 0) {
+            const elapsed = Math.floor((Date.now() - App.room.questionStartTime) / 1000);
+            App.room.timeLeft = Math.max(0, App.room.timePerQuestion - elapsed);
+            startStudentLocalTimer();
+          } else if (App.room.phase !== 'QUESTION') {
+            clearTimers();
+          }
+          if (App.screen === 'PLAYER_LOBBY' || App.screen === 'PLAYER_QUESTION' || App.screen === 'PLAYER_RESULT' || App.screen === 'PLAYER_FINAL') {
+            syncPlayerScreenWithRoom(prevPhase, prevQ);
+          }
+        },
+        (cloudPlayers) => {
+          if (App.role !== 'PLAYER' || App.me.enteredPin !== pin) return;
+          const prevHadMe = Array.isArray(App.room.players) && App.room.players.some(p => p.id === App.me.id);
+          App.room.players = cloudPlayers;
+          if (App.screen === 'PLAYER_LOBBY' && prevHadMe && !cloudPlayers.some(p => p.id === App.me.id)) {
+            forceKickPlayerToLanding('Anda dikeluarkan dari lobi oleh Pengajar.');
+            return;
+          }
+          if (App.screen === 'PLAYER_LOBBY' || App.screen === 'PLAYER_RESULT' || App.screen === 'PLAYER_FINAL') {
+            render();
+          }
+        },
+        (reason) => {
+          if (App.role === 'PLAYER' && App.me.enteredPin === pin) {
+            forceKickPlayerToLanding(reason);
+          }
+        }
+      );
+    }
+
     async function playerSubmitPin(e) {
       if (e) e.preventDefault();
       const input = document.getElementById('pin-input');
@@ -2203,19 +2384,33 @@
         return;
       }
 
-      // Cek Room Aktif di Server (lintas perangkat) terlebih dahulu
+      // 1. Cek Room Aktif di Cloud Firestore terlebih dahulu (kompatibel penuh di Vercel & lintas perangkat)
       let foundRoom = null;
-      try {
-        const res = await fetch(`/api/rooms/${encodeURIComponent(pinVal)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.ok && data.room) {
-            foundRoom = data.room;
+      let viaFirestore = false;
+      if (window.NahwuFirebase) {
+        try {
+          const cloudRoom = await window.NahwuFirebase.playerLookupRoom(pinVal);
+          if (cloudRoom) {
+            foundRoom = cloudRoom;
+            viaFirestore = true;
           }
-        }
-      } catch (err) {}
+        } catch (err) {}
+      }
 
-      // Fallback ke localStorage jika perangkat sama / offline
+      // 2. Fallback ke server Express lokal/AI Studio jika belum ada di Firestore
+      if (!foundRoom && !wsDisabled) {
+        try {
+          const res = await fetch(`/api/rooms/${encodeURIComponent(pinVal)}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && data.room) {
+              foundRoom = data.room;
+            }
+          }
+        } catch (err) {}
+      }
+
+      // 3. Fallback ke localStorage jika perangkat sama / offline
       if (!foundRoom) {
         try {
           const raw = localStorage.getItem(STORAGE_ROOM_KEY);
@@ -2229,7 +2424,7 @@
       }
 
       if (!foundRoom) {
-        showToast('PIN tidak ditemukan! Pastikan Dosen sudah membuat room dan PIN yang dimasukkan benar.', 'error');
+        showToast('PIN tidak ditemukan! Pastikan Pengajar sudah membuka room (dan menghubungkan Firebase jika di Vercel).', 'error');
         return;
       }
       if (foundRoom.phase !== 'LOBBY') {
@@ -2238,9 +2433,18 @@
       }
 
       SoundFX.join();
+      App.role = 'PLAYER';
       App.room = foundRoom;
       App.me.enteredPin = pinVal;
-      sendWsMessage('ROOM_SUBSCRIBE', { pin: pinVal, playerId: App.me.id });
+      App.me.answeredQIndex = -1;
+      App.me.selectedOption = null;
+      App.me.arrangeSelection = [];
+      App.me.usingFirestore = viaFirestore;
+      if (viaFirestore) {
+        bindStudentFirestoreRoom(pinVal);
+      } else {
+        sendWsMessage('ROOM_SUBSCRIBE', { pin: pinVal, playerId: App.me.id });
+      }
       App.screen = 'PLAYER_PROFILE';
       render();
     }
@@ -2327,24 +2531,33 @@
         avatar: App.me.avatar
       };
 
+      const fullPlayerObj = {
+        ...myPlayerPayload,
+        score: 0,
+        lastDelta: 0,
+        lastBasePoints: 0,
+        lastStreakBonus: 0,
+        streak: 0,
+        correctCount: 0,
+        isBot: false,
+        currentAnswer: null,
+        answerTimeLeft: 0
+      };
+
       if (!App.room.players.some(p => p.id === App.me.id)) {
-        App.room.players.push({
-          ...myPlayerPayload,
-          score: 0,
-          lastDelta: 0,
-          lastBasePoints: 0,
-          lastStreakBonus: 0,
-          streak: 0,
-          correctCount: 0,
-          isBot: false,
-          currentAnswer: null,
-          answerTimeLeft: 0
+        App.room.players.push(fullPlayerObj);
+      }
+
+      if (App.me.usingFirestore && window.NahwuFirebase) {
+        window.NahwuFirebase.playerJoinRoom(App.me.enteredPin, fullPlayerObj).catch(() => {
+          showToast('Gagal mendaftarkan profil ke lobi. Coba lagi.', 'error');
+        });
+      } else {
+        broadcastEvent('PLAYER_JOIN', {
+          pin: App.me.enteredPin,
+          player: myPlayerPayload
         });
       }
-      broadcastEvent('PLAYER_JOIN', {
-        pin: App.me.enteredPin,
-        player: myPlayerPayload
-      });
 
       SoundFX.join();
       App.screen = 'PLAYER_LOBBY';
@@ -2359,12 +2572,21 @@
       App.me.answeredQIndex = App.room.currentQIndex;
       App.me.selectedOption = answerPayload;
 
-      broadcastEvent('PLAYER_ANSWER', {
-        pin: App.me.enteredPin,
-        playerId: App.me.id,
-        qIndex: App.room.currentQIndex,
-        optionIndex: answerPayload
-      });
+      if (App.me.usingFirestore && window.NahwuFirebase) {
+        window.NahwuFirebase.playerSubmitAnswer(
+          App.me.enteredPin,
+          App.me.id,
+          App.room.currentQIndex,
+          answerPayload
+        ).catch(() => {});
+      } else {
+        broadcastEvent('PLAYER_ANSWER', {
+          pin: App.me.enteredPin,
+          playerId: App.me.id,
+          qIndex: App.room.currentQIndex,
+          optionIndex: answerPayload
+        });
+      }
       render();
     }
 
@@ -2435,9 +2657,21 @@
       }
     }
 
+    function clearSecretUrlIfPresent() {
+      try {
+        const pathLower = window.location.pathname.toLowerCase();
+        const hasQuery = new URLSearchParams(window.location.search).has('pengajar');
+        const hasHash = window.location.hash.toLowerCase() === '#pengajar';
+        if (pathLower.endsWith('/pengajar') || hasQuery || hasHash) {
+          window.history.replaceState({}, '', '/');
+        }
+      } catch (e) {}
+    }
+
     function confirmGoHome() {
       if (App.screen === 'LANDING') return;
       if (App.screen === 'HOST_LOGIN') {
+        clearSecretUrlIfPresent();
         App.screen = 'LANDING';
         App.loginError = '';
         render();
@@ -2461,9 +2695,13 @@
           }
           clearTimers();
           stopConfetti();
+          if (window.NahwuFirebase) {
+            window.NahwuFirebase.stopLiveRoomListeners();
+          }
           App.screen = 'LANDING';
           App.role = null;
           App.me.enteredPin = '';
+          App.me.usingFirestore = false;
           App.me.arrangeSelection = [];
           render();
         }
@@ -2845,58 +3083,47 @@
       }
     }
 
-    /* ---------- LAYAR 0: LANDING (ADAPTIF HP & DESKTOP) ---------- */
+    /* ---------- LAYAR 0: LANDING PESERTA (FOKUS GABUNG GAME, TANPA TOMBOL PENGAJAR) ---------- */
     function renderLanding() {
       return `
-        <div class="w-full max-w-4xl mx-auto space-y-5 sm:space-y-8 animate-pop py-2 sm:py-0">
-          <div class="text-center space-y-2 sm:space-y-3">
+        <div class="w-full max-w-md mx-auto space-y-5 sm:space-y-6 animate-pop my-auto py-2">
+          <div class="text-center space-y-2">
             <p class="text-xs sm:text-sm font-bold text-teal-700 tracking-wide">
-              Silabus 32 JP Ma'had Al-Jami'ah · Kuis Interaktif Real-Time
+              Ma'had Al-Jami'ah · Kuis Interaktif Real-Time
             </p>
-            <h2 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-slate-900" style="text-wrap: balance;">
+            <h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight text-slate-900" style="text-wrap: balance;">
               Kuis Live <span class="text-teal-700">Nahwu-Sharaf</span>
             </h2>
-            <p class="text-slate-600 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
-              Masukkan 6 digit PIN dari Dosen, pilih Avatar &amp; Nama Anda, lalu bersaing di <strong class="text-slate-900">Live Leaderboard</strong> hingga <strong class="text-slate-900">Podium Juara</strong>.
+            <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">
+              Masukkan 6 digit PIN Game, pilih Avatar &amp; Nama Anda, lalu bersaing di <strong class="text-slate-900">Live Leaderboard</strong> hingga <strong class="text-slate-900">Podium Juara</strong>.
             </p>
           </div>
 
-          <!-- Pilihan Peran Utama (Thumb-friendly di HP, 2 kolom seimbang di Desktop) -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
-            <!-- Kartu Peserta (Utama untuk HP Mahasiswa) -->
-            <div class="glass-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between hover:border-teal-400 transition group">
-              <div>
-                <div class="flex items-center gap-3.5 sm:block mb-3 sm:mb-5">
-                  <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center text-2xl sm:text-3xl shrink-0 group-hover:scale-105 transition">
-                    🎓
-                  </div>
-                  <h3 class="text-xl sm:text-2xl font-black text-slate-900 sm:mt-4">Gabung sebagai Peserta</h3>
-                </div>
-                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 sm:mb-6">
-                  Untuk mahasiswa/santri lewat HP atau laptop. Masukkan 6 digit PIN, lihat teman yang sudah masuk lobi, dan jawab soal Pilihan Ganda, Benar/Salah, hingga Menyusun Kalimat Arab!
-                </p>
+          <div class="glass-card rounded-3xl p-5 sm:p-7 space-y-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center text-2xl shrink-0">
+                🎓
               </div>
-              <button onclick="startAsPlayer()" class="btn-3d w-full min-h-[52px] py-3.5 sm:py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base shadow-[0_5px_0_#115e59]">
-                Masukkan PIN Game →
-              </button>
+              <div class="min-w-0">
+                <h3 class="text-lg sm:text-xl font-black text-slate-900 leading-tight">Gabung sebagai Peserta</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Ketik 6 digit PIN yang ditampilkan di layar kelas</p>
+              </div>
             </div>
 
-            <!-- Kartu Panel Pengajar -->
-            <div class="glass-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between hover:border-slate-400 transition group">
-              <div>
-                <div class="flex items-center gap-3.5 sm:block mb-3 sm:mb-5">
-                  <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 flex items-center justify-center text-2xl sm:text-3xl shrink-0 group-hover:scale-105 transition">
-                    👨‍🏫
-                  </div>
-                  <h3 class="text-xl sm:text-2xl font-black text-slate-900 sm:mt-4">Panel Pengajar</h3>
-                </div>
-                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 sm:mb-6">
-                  Login untuk membuat room kuis dengan PIN otomatis, kelola Bank Soal Cloud Firebase, kendalikan tombol <strong class="text-slate-900">Mulai Game</strong>, dan tampilkan Podium Juara.
-                </p>
-              </div>
-              <button onclick="openHostAuth()" class="btn-3d w-full min-h-[52px] py-3.5 sm:py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base shadow-[0_5px_0_#020617]">
-                ${App.adminToken ? 'Buat Room & Jadi Host →' : 'Login Pengajar →'}
+            <form onsubmit="playerSubmitPin(event)" class="space-y-4">
+              <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
+                placeholder="000000"
+                class="w-full text-center text-3xl sm:text-4xl font-black tracking-[0.28em] py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-teal-600 focus:bg-white transition tabular-nums" />
+
+              <button type="submit" class="btn-3d w-full min-h-[54px] py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base sm:text-lg shadow-[0_5px_0_#115e59]">
+                Masuk Game →
               </button>
+            </form>
+
+            <div class="pt-2 border-t border-slate-100 grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-slate-500">
+              <div class="rounded-xl bg-slate-50 py-2 px-1">⚡ Pilgan</div>
+              <div class="rounded-xl bg-slate-50 py-2 px-1">✓ Benar/Salah</div>
+              <div class="rounded-xl bg-slate-50 py-2 px-1">🧩 Susun Kata</div>
             </div>
           </div>
         </div>
@@ -3957,8 +4184,66 @@
     }
 
     /* ============================================================================
-     * 14. INISIALISASI AWAL
+     * 14. AKSES TERSEMBUNYI PANEL PENGAJAR & INISIALISASI AWAL
      * ============================================================================ */
+    let brandTapCount = 0;
+    let brandTapResetTimer = null;
+
+    function handleBrandTap() {
+      if (App.screen === 'LANDING' || App.screen === 'PLAYER_PIN') {
+        brandTapCount += 1;
+        if (brandTapResetTimer) clearTimeout(brandTapResetTimer);
+        if (brandTapCount >= 5) {
+          brandTapCount = 0;
+          openHostAuth();
+          return;
+        }
+        brandTapResetTimer = setTimeout(() => {
+          brandTapCount = 0;
+        }, 1800);
+        return;
+      }
+      confirmGoHome();
+    }
+
+    function isSecretHostRouteActive() {
+      try {
+        const pathLower = window.location.pathname.toLowerCase();
+        const params = new URLSearchParams(window.location.search);
+        const hashLower = window.location.hash.toLowerCase();
+        return (
+          pathLower === '/pengajar' ||
+          pathLower.endsWith('/pengajar') ||
+          params.has('pengajar') ||
+          hashLower === '#pengajar'
+        );
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function checkSecretHostRoute() {
+      if (isSecretHostRouteActive()) {
+        openHostAuth();
+        return true;
+      }
+      return false;
+    }
+
+    window.addEventListener('hashchange', () => {
+      checkSecretHostRoute();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if ((e.altKey && e.shiftKey && e.key && e.key.toLowerCase() === 'p') ||
+          (e.ctrlKey && e.shiftKey && e.key && e.key.toLowerCase() === 'l')) {
+        if (App.screen === 'LANDING' || App.screen === 'PLAYER_PIN') {
+          e.preventDefault();
+          openHostAuth();
+        }
+      }
+    });
+
     window.addEventListener('nahwuhoot:firebase-ready', () => {
       initFirebaseBridge();
     });
@@ -3967,7 +4252,9 @@
       loadSavedPacks();
       connectRealtimeSocket();
       initFirebaseBridge();
-      render();
+      if (!checkSecretHostRoute()) {
+        render();
+      }
     };
   </script>
   <script type="module" src="/src/firebaseBridge.ts"></script>

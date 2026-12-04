@@ -1,30 +1,31 @@
-# NahwuHoot! Firestore Security Specification (Phase 0)
+# Security Specification — NahwuHoot! Cloud Firestore
 
-## 1. Data Invariants & Relationship Mapping
-- **Master Source of Truth:**
-  - `/admins/{adminId}`: Stores verified admin UIDs. Only the bootstrapped owner (`sdalrasyid24@gmail.com` with `email_verified == true`) may create, update, or delete admin records.
-  - `/quizPacks/{packId}`: Represents a quiz pack (`pack1`..`pack4`, etc.). Only verified admins (`isBootstrappedAdmin()` or existing `/admins/{uid}`) may read or write packs so students cannot scrape quiz answer keys.
-  - `/quizPacks/{packId}/questions/{questionId}`: Belongs strictly to parent `/quizPacks/{packId}`. Every single-document `get`, `create`, `update`, and `delete` enforces the Master Gate against `/quizPacks/{packId}` (`existsAfter`/`getAfter` on create for atomic batch seeding, `exists`/`get` on get/update/delete).
-- **Immutability & Temporal Integrity:**
-  - `id`, `packId`, `ownerId`, and `createdAt` are immutable after creation.
-  - `createdAt` must equal `request.time` on `create`; `updatedAt` must equal `request.time` on `create` and `update`.
-- **Volumetric & Structural Guards:**
-  - Every ID matches `^[a-zA-Z0-9_\-]+$` and length `<= 64` (or `<= 128` for UIDs).
-  - Every string has explicit min/max `.size()` bounds synchronized verbatim with `firebase-blueprint.json`.
-  - Bounded arrays: `options` (`size() == 4` for `mcq`, `size() == 2` for `tf`, `size() == 0` for `arrange`) with element type/size checks; `words` (`size() >= 2 && size() <= 12` for `arrange`, `size() == 0` for `mcq`/`tf`) with element type/size checks.
-- **No `get()`/`exists()` inside `allow list`:**
-  - `allow list` checks `isBootstrappedAdmin() || (isVerifiedSignedIn() && resource.data.ownerId == request.auth.uid)` to prevent O(n) read-cost amplification and prevent unauthenticated/student listing.
+## 1. Data Invariants
+1. **Default Deny**: Any path outside `/admins/{adminId}`, `/quizPacks/{packId}`, `/quizPacks/{packId}/questions/{questionId}`, `/liveRooms/{pin}`, and `/liveRooms/{pin}/players/{playerId}` is unconditionally denied.
+2. **Verified Admin Gate**: Every administrative read/write (`quizPacks`, `questions`, `admins`, `liveRooms` mutations, and `players` scoring/deletion) requires `request.auth != null`, `request.auth.token.email_verified == true`, and verified admin membership (`sdalrasyid24@gmail.com` or `/admins/{uid}`).
+3. **Strict Schema & Bounded Arrays**: Every document enforces exact `hasAll` + `hasOnly` keys, string `.size()` limits, bounded numeric ranges, and element-level validation on every array index.
+4. **Master Gate for Live Rooms**:
+   - `/liveRooms/{pin}` strictly requires a 6-digit PIN (`^[0-9]{6}$`). `list` is restricted to admins/host; students may only `get` by knowing the exact 6-digit PIN.
+   - `/liveRooms/{pin}/players/{playerId}` enforces that the parent `/liveRooms/{pin}` exists.
+   - Students may `create` their player doc ONLY when parent room `phase == 'LOBBY'` AND initial `score == 0`, `streak == 0`, `correctCount == 0`, `lastDelta == 0`, `isBot == false`, `answeredQIndex == -1`.
+   - Students may `update` ONLY `['answeredQIndex', 'answerOption', 'answerWords', 'updatedAt']` ONLY when parent room `phase == 'QUESTION'`, `incoming().answeredQIndex == currentQIndex`, and `existing().answeredQIndex != incoming().answeredQIndex`.
+   - Only `isAdmin()` can update scores/streaks or delete/kick players or transition room phase (`LOBBY -> QUESTION -> LEADERBOARD -> FINAL -> CLOSED`).
+5. **Immutable Fields & Temporal Integrity**: `id`, `packId`, `pin`, `ownerId`, `hostUid`, and `createdAt` are immutable after creation; `createdAt` and `updatedAt` must equal `request.time`.
 
-## 2. The "Dirty Dozen" Adversarial Payloads
-1. **Unauthenticated Question Read**: Unauthenticated student attempts `get` or `list` on `/quizPacks/pack1/questions`. Must return `PERMISSION_DENIED`.
-2. **Unverified Email Spoofing**: Authenticated user with `email == 'sdalrasyid24@gmail.com'` and `email_verified == false` attempts to write `/quizPacks/pack1`. Must return `PERMISSION_DENIED`.
-3. **Self-Assigned Admin Escalation**: Regular verified user attempts to create `/admins/{theirUid}` with `{ uid, role: 'admin', ... }`. Must return `PERMISSION_DENIED`.
-4. **Shadow Field Injection (Create)**: Admin sends valid `QuizQuestion` plus ghost field `isBypass: true`. Must return `PERMISSION_DENIED` (`hasOnly`).
-5. **Shadow Field Injection (Update)**: Admin updates `QuizQuestion` modifying `question` plus undeclared key `secretFlag: true`. Must return `PERMISSION_DENIED` (`affectedKeys().hasOnly`).
-6. **Owner Spoofing**: Admin creates a `QuizPack` with `ownerId: 'someone_else'`. Must return `PERMISSION_DENIED` (`ownerId == request.auth.uid`).
-7. **Immutable Field Tampering**: Admin attempts to modify `createdAt`, `ownerId`, or `packId` on an existing question. Must return `PERMISSION_DENIED`.
-8. **Client-Spoofed Timestamp**: Admin sends `createdAt: Timestamp(2020-01-01)` instead of `request.time`. Must return `PERMISSION_DENIED`.
-9. **ID Poisoning / Oversized Path**: Admin attempts to create `/quizPacks/pack1/questions/<200-char-invalid-id!@#>` or mismatched `id != questionId`. Must return `PERMISSION_DENIED`.
-10. **Orphaned Question Write**: Admin attempts to create `/quizPacks/nonexistent_pack/questions/q1` without parent pack existing or being created atomically. Must return `PERMISSION_DENIED`.
-11. **Value & Array Poisoning**: Admin creates `mcq` question with `options: [123, true]` or `options.size() == 10`, or `arrange` question with `words: ['onlyone']` or 20 words, or `question` length > 500. Must return `PERMISSION_DENIED`.
-12. **Cross-Collection Catch-All Access**: Any user attempts read/write to an undeclared collection `/secretNotes/doc1`. Must return `PERMISSION_DENIED`.
+## 2. Dirty Dozen+ Adversarial Payloads
+1. Unauthenticated question bank read (`/quizPacks/pack1/questions/q1`) -> `PERMISSION_DENIED`
+2. Unverified admin email spoofing (`email_verified: false`) -> `PERMISSION_DENIED`
+3. Self-assigned admin escalation (`/admins/student_uid`) -> `PERMISSION_DENIED`
+4. Shadow field injection on create (`/quizPacks/pack1/questions/q1`) -> `PERMISSION_DENIED`
+5. Shadow field injection on update (`/quizPacks/pack1/questions/q1`) -> `PERMISSION_DENIED`
+6. Owner spoofing (`ownerId != request.auth.uid`) -> `PERMISSION_DENIED`
+7. Immutable field tampering (`packId`/`ownerId` update) -> `PERMISSION_DENIED`
+8. Client-spoofed timestamp (`createdAt != request.time`) -> `PERMISSION_DENIED`
+9. ID poisoning / oversized path -> `PERMISSION_DENIED`
+10. Orphaned question write (non-existent parent pack) -> `PERMISSION_DENIED`
+11. Value & array poisoning (oversized question / invalid arrange words) -> `PERMISSION_DENIED`
+12. Cross-collection catch-all access (`/secretNotes/doc1`) -> `PERMISSION_DENIED`
+13. Student forging score on join (`/liveRooms/123456/players/p1` with `score: 9999`) -> `PERMISSION_DENIED`
+14. Student tampering score during answer update (`affectedKeys` includes `score`) -> `PERMISSION_DENIED`
+15. Student scraping all active rooms (`list /liveRooms`) -> `PERMISSION_DENIED`
+16. Student hijacking or closing room (`update /liveRooms/123456`) -> `PERMISSION_DENIED`

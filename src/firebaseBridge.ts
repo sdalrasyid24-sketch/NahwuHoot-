@@ -65,6 +65,56 @@ export interface FirebaseSyncStatus {
   lastSyncedAt: number | null;
 }
 
+export interface LiveRoomAvatar {
+  id: string;
+  emoji: string;
+  label: string;
+  bg: string;
+}
+
+export interface LiveRoomPlayerPayload {
+  id: string;
+  name: string;
+  avatar: LiveRoomAvatar;
+  score: number;
+  lastDelta: number;
+  lastBasePoints?: number;
+  lastStreakBonus?: number;
+  streak: number;
+  correctCount: number;
+  isBot: boolean;
+  currentAnswer: number | string[] | null;
+  answeredQIndex?: number;
+  answerTimeLeft: number;
+}
+
+export interface LiveRoomQuestionPayload {
+  type?: QuestionType;
+  q: string;
+  arabic?: string;
+  options?: string[];
+  correct?: number;
+  words?: string[];
+  correctOrder?: string[];
+  shuffledWords?: string[];
+  explanation?: string;
+}
+
+export interface LiveRoomStatePayload {
+  pin: string;
+  packId: string;
+  packTitle?: string;
+  timePerQuestion: number;
+  phase: 'LOBBY' | 'QUESTION' | 'LEADERBOARD' | 'FINAL' | 'CLOSED';
+  closeReason?: string;
+  currentQIndex: number;
+  totalQuestions?: number;
+  questions?: LiveRoomQuestionPayload[];
+  players?: LiveRoomPlayerPayload[];
+  questionStartTime: number;
+  timeLeft: number;
+}
+
 const ID_CLEAN_REGEX = /[^a-zA-Z0-9_-]/g;
 
 function sanitizeId(raw: string, maxLen = 64, prefix = 'id'): string {
@@ -240,11 +290,224 @@ function extractReadableError(err: unknown): string {
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'Popup login Google ditutup sebelum selesai.';
   }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return 'Domain ini belum terdaftar di Firebase Console → Authentication → Settings → Authorized domains.';
+  }
   return raw.slice(0, 180);
+}
+
+const PIN_CLEAN_REGEX = /^\d{6}$/;
+
+function buildLiveRoomMutableFields(room: LiveRoomStatePayload) {
+  const safePhase =
+    room.phase === 'QUESTION' ||
+    room.phase === 'LEADERBOARD' ||
+    room.phase === 'FINAL' ||
+    room.phase === 'CLOSED'
+      ? room.phase
+      : 'LOBBY';
+
+  const totalQ = Math.max(
+    0,
+    Math.min(
+      200,
+      Math.floor(
+        typeof room.totalQuestions === 'number'
+          ? room.totalQuestions
+          : Array.isArray(room.questions)
+            ? room.questions.length
+            : 0
+      )
+    )
+  );
+
+  const qIdx = Math.max(-1, Math.min(200, Math.floor(Number(room.currentQIndex ?? 0))));
+  const activeQ =
+    Array.isArray(room.questions) && qIdx >= 0 && room.questions[qIdx]
+      ? room.questions[qIdx]
+      : null;
+
+  const rawWords = Array.isArray(activeQ?.correctOrder)
+    ? activeQ.correctOrder
+    : Array.isArray(activeQ?.words)
+      ? activeQ.words
+      : [];
+
+  const qType: QuestionType =
+    activeQ?.type === 'tf' || activeQ?.type === 'arrange' || activeQ?.type === 'mcq'
+      ? activeQ.type
+      : rawWords.length >= 2
+        ? 'arrange'
+        : Array.isArray(activeQ?.options) && activeQ.options.length === 2
+          ? 'tf'
+          : 'mcq';
+
+  const qOptions = Array.isArray(activeQ?.options)
+    ? activeQ.options
+        .map((o) => clampString(o, 200, ''))
+        .filter(Boolean)
+        .slice(0, 4)
+    : [];
+
+  const qWords = rawWords
+    .map((w) => clampString(w, 80, ''))
+    .filter(Boolean)
+    .slice(0, 12);
+
+  const qShuffledWords = Array.isArray(activeQ?.shuffledWords)
+    ? activeQ.shuffledWords
+        .map((w) => clampString(w, 80, ''))
+        .filter(Boolean)
+        .slice(0, 12)
+    : [];
+
+  const parsedCorrect = Math.floor(Number(activeQ?.correct ?? 0));
+  const qCorrect = parsedCorrect >= 0 && parsedCorrect <= 3 ? parsedCorrect : 0;
+
+  return {
+    packId: sanitizeId(room.packId || 'pack1', 64, 'pack'),
+    packTitle: clampString(room.packTitle || 'Kuis Nahwu-Sharaf', 160, 'Kuis Nahwu-Sharaf'),
+    timePerQuestion: Math.max(5, Math.min(120, Math.floor(Number(room.timePerQuestion) || 20))),
+    phase: safePhase,
+    closeReason: clampString(room.closeReason ?? '', 200, ''),
+    currentQIndex: qIdx,
+    totalQuestions: totalQ,
+    timeLeft: Math.max(0, Math.min(120, Math.floor(Number(room.timeLeft) || 0))),
+    questionStartTime: Math.max(0, Math.floor(Number(room.questionStartTime) || 0)),
+    hasQuestion: Boolean(activeQ),
+    qType,
+    qPrompt: clampString(activeQ?.q ?? '', 500, ''),
+    qArabic: clampString(activeQ?.arabic ?? '', 500, ''),
+    qOptions,
+    qWords,
+    qShuffledWords,
+    qCorrect,
+    qExplanation: clampString(activeQ?.explanation ?? '', 1000, ''),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function buildLivePlayerCreatePayload(pin: string, player: LiveRoomPlayerPayload) {
+  const safeId = sanitizeId(player.id, 64, 'p');
+  const isBot = Boolean(player.isBot);
+  return {
+    id: safeId,
+    pin,
+    name: clampString(player.name, 30, 'Peserta'),
+    avatarId: sanitizeId(player.avatar?.id || 'av1', 64, 'av'),
+    avatarEmoji: clampString(player.avatar?.emoji || '👳‍♂️', 16, '👳‍♂️'),
+    avatarLabel: clampString(player.avatar?.label || 'Santri', 40, 'Santri'),
+    avatarBg: clampString(player.avatar?.bg || 'from-emerald-400 to-teal-600', 80, 'from-emerald-400 to-teal-600'),
+    score: isBot ? Math.max(0, Math.min(1000000, Math.floor(Number(player.score) || 0))) : 0,
+    lastDelta: 0,
+    lastBasePoints: 0,
+    lastStreakBonus: 0,
+    streak: 0,
+    correctCount: 0,
+    isBot,
+    answeredQIndex: -1,
+    answerOption: -1,
+    answerWords: [] as string[],
+    answerTimeLeft: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function firestoreDocToLiveRoom(data: Record<string, unknown>): LiveRoomStatePayload {
+  const totalQ = typeof data.totalQuestions === 'number' ? data.totalQuestions : 0;
+  const currentQIndex = typeof data.currentQIndex === 'number' ? data.currentQIndex : 0;
+  const questions: LiveRoomQuestionPayload[] = Array.from(
+    { length: Math.max(totalQ, currentQIndex + 1, 0) },
+    () => ({ q: '', arabic: '', type: 'mcq', options: [], correct: 0, explanation: '' })
+  );
+
+  if (data.hasQuestion && currentQIndex >= 0) {
+    const qType = (data.qType === 'tf' || data.qType === 'arrange' ? data.qType : 'mcq') as QuestionType;
+    const wordsList = Array.isArray(data.qWords) ? data.qWords.map(String) : [];
+    questions[currentQIndex] = {
+      type: qType,
+      q: typeof data.qPrompt === 'string' ? data.qPrompt : '',
+      arabic: typeof data.qArabic === 'string' ? data.qArabic : '',
+      options: Array.isArray(data.qOptions) ? data.qOptions.map(String) : [],
+      words: wordsList,
+      correctOrder: wordsList,
+      shuffledWords: Array.isArray(data.qShuffledWords) ? data.qShuffledWords.map(String) : [],
+      correct: typeof data.qCorrect === 'number' ? data.qCorrect : 0,
+      explanation: typeof data.qExplanation === 'string' ? data.qExplanation : '',
+    };
+  }
+
+  const phaseRaw = String(data.phase || 'LOBBY');
+  const phase = (
+    phaseRaw === 'QUESTION' ||
+    phaseRaw === 'LEADERBOARD' ||
+    phaseRaw === 'FINAL' ||
+    phaseRaw === 'CLOSED'
+      ? phaseRaw
+      : 'LOBBY'
+  ) as LiveRoomStatePayload['phase'];
+
+  return {
+    pin: String(data.pin || ''),
+    packId: String(data.packId || 'pack1'),
+    packTitle: typeof data.packTitle === 'string' ? data.packTitle : undefined,
+    timePerQuestion: typeof data.timePerQuestion === 'number' ? data.timePerQuestion : 20,
+    phase,
+    closeReason: typeof data.closeReason === 'string' ? data.closeReason : '',
+    currentQIndex,
+    totalQuestions: totalQ,
+    questions,
+    players: [],
+    questionStartTime: typeof data.questionStartTime === 'number' ? data.questionStartTime : 0,
+    timeLeft: typeof data.timeLeft === 'number' ? data.timeLeft : 20,
+  };
+}
+
+function firestoreDocToLivePlayer(
+  docId: string,
+  data: Record<string, unknown>,
+  activeQIndex: number
+): LiveRoomPlayerPayload {
+  const answeredQIndex = typeof data.answeredQIndex === 'number' ? data.answeredQIndex : -1;
+  const answerWords = Array.isArray(data.answerWords) ? data.answerWords.map(String) : [];
+  const answerOption = typeof data.answerOption === 'number' ? data.answerOption : -1;
+
+  let currentAnswer: number | string[] | null = null;
+  if (answeredQIndex >= 0 && (activeQIndex < 0 || answeredQIndex === activeQIndex)) {
+    if (answerWords.length > 0) {
+      currentAnswer = answerWords;
+    } else if (answerOption >= 0) {
+      currentAnswer = answerOption;
+    }
+  }
+
+  return {
+    id: String(data.id || docId),
+    name: typeof data.name === 'string' ? data.name : 'Peserta',
+    avatar: {
+      id: typeof data.avatarId === 'string' ? data.avatarId : 'av1',
+      emoji: typeof data.avatarEmoji === 'string' ? data.avatarEmoji : '👳‍♂️',
+      label: typeof data.avatarLabel === 'string' ? data.avatarLabel : 'Santri',
+      bg: typeof data.avatarBg === 'string' ? data.avatarBg : 'from-emerald-400 to-teal-600',
+    },
+    score: typeof data.score === 'number' ? data.score : 0,
+    lastDelta: typeof data.lastDelta === 'number' ? data.lastDelta : 0,
+    lastBasePoints: typeof data.lastBasePoints === 'number' ? data.lastBasePoints : 0,
+    lastStreakBonus: typeof data.lastStreakBonus === 'number' ? data.lastStreakBonus : 0,
+    streak: typeof data.streak === 'number' ? data.streak : 0,
+    correctCount: typeof data.correctCount === 'number' ? data.correctCount : 0,
+    isBot: Boolean(data.isBot),
+    currentAnswer,
+    answeredQIndex,
+    answerTimeLeft: typeof data.answerTimeLeft === 'number' ? data.answerTimeLeft : 0,
+  };
 }
 
 class NahwuFirebaseBridge {
   private unsubscribers: Unsubscribe[] = [];
+  private liveUnsubs: Unsubscribe[] = [];
+  private activeLiveRoomCreatedPins = new Set<string>();
   private statusListeners: Array<(status: FirebaseSyncStatus) => void> = [];
   private packsCallback: ((packId: string, questions: AppQuestion[]) => void) | null = null;
   private defaultPacksRef: Record<string, AppPack> | null = null;
@@ -627,6 +890,326 @@ class NahwuFirebaseBridge {
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, packPath);
     }
+  }
+
+  // =========================================================================
+  // REAL-TIME LIVE ROOMS (CLOUD FIRESTORE — 100% KOMPATIBEL VERCEL)
+  // =========================================================================
+
+  isLiveHostReady(): boolean {
+    return Boolean(auth.currentUser && auth.currentUser.emailVerified);
+  }
+
+  stopLiveRoomListeners(): void {
+    for (const unsub of this.liveUnsubs) {
+      try {
+        unsub();
+      } catch {
+        // Ignore
+      }
+    }
+    this.liveUnsubs = [];
+  }
+
+  async hostPublishRoom(room: LiveRoomStatePayload): Promise<boolean> {
+    const user = auth.currentUser;
+    if (!user || !PIN_CLEAN_REGEX.test(String(room.pin || ''))) return false;
+
+    const pin = String(room.pin);
+    const roomRef = doc(db, 'liveRooms', pin);
+    const roomPath = `liveRooms/${pin}`;
+    const mutableFields = buildLiveRoomMutableFields(room);
+
+    try {
+      let existsInCloud = this.activeLiveRoomCreatedPins.has(pin);
+      if (!existsInCloud) {
+        const snap = await getDoc(roomRef);
+        existsInCloud = snap.exists();
+      }
+
+      if (existsInCloud) {
+        await updateDoc(roomRef, mutableFields);
+      } else {
+        await setDoc(roomRef, {
+          pin,
+          hostUid: sanitizeId(user.uid, 128, 'admin'),
+          ...mutableFields,
+          createdAt: serverTimestamp(),
+        });
+      }
+      this.activeLiveRoomCreatedPins.add(pin);
+      return true;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, roomPath);
+    }
+  }
+
+  async hostCloseRoom(pin: string, reason = 'Pengajar telah keluar dan menutup sesi kuis.'): Promise<void> {
+    const user = auth.currentUser;
+    this.stopLiveRoomListeners();
+    if (!user || !PIN_CLEAN_REGEX.test(pin)) return;
+
+    const roomRef = doc(db, 'liveRooms', pin);
+    const roomPath = `liveRooms/${pin}`;
+    try {
+      const snap = await getDoc(roomRef);
+      if (snap.exists()) {
+        await updateDoc(roomRef, {
+          phase: 'CLOSED',
+          closeReason: clampString(reason, 200, 'Sesi kuis telah ditutup oleh Pengajar.'),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      this.activeLiveRoomCreatedPins.delete(pin);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, roomPath);
+    }
+  }
+
+  hostSubscribePlayers(
+    pin: string,
+    getActiveQIndex: () => number,
+    onPlayersChanged: (players: LiveRoomPlayerPayload[]) => void
+  ): void {
+    this.stopLiveRoomListeners();
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
+
+    const playersPath = `liveRooms/${pin}/players`;
+    const unsub = onSnapshot(
+      collection(db, 'liveRooms', pin, 'players'),
+      (snap) => {
+        const activeQ = getActiveQIndex();
+        const list = snap.docs.map((d) =>
+          firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, activeQ)
+        );
+        onPlayersChanged(list);
+      },
+      (error) => {
+        console.error('LiveRoom host players listener error:', error);
+        handleFirestoreError(error, OperationType.LIST, playersPath);
+      }
+    );
+    this.liveUnsubs.push(unsub);
+  }
+
+  async hostUpsertPlayers(pin: string, players: LiveRoomPlayerPayload[]): Promise<void> {
+    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
+
+    const batch = writeBatch(db);
+    for (const p of players.slice(0, 100)) {
+      const safeId = sanitizeId(p.id, 64, 'p');
+      const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
+      batch.set(pRef, buildLivePlayerCreatePayload(pin, p));
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `liveRooms/${pin}/players`);
+    }
+  }
+
+  async hostScorePlayer(
+    pin: string,
+    player: LiveRoomPlayerPayload,
+    answeredQIndex: number
+  ): Promise<void> {
+    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin)) return;
+    const safeId = sanitizeId(player.id, 64, 'p');
+    const pPath = `liveRooms/${pin}/players/${safeId}`;
+    const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
+
+    const answerOption =
+      typeof player.currentAnswer === 'number' && player.currentAnswer >= 0 && player.currentAnswer <= 3
+        ? player.currentAnswer
+        : -1;
+    const answerWords = Array.isArray(player.currentAnswer)
+      ? player.currentAnswer.map((w) => clampString(w, 80, '')).filter(Boolean).slice(0, 12)
+      : [];
+
+    try {
+      await updateDoc(pRef, {
+        score: Math.max(0, Math.min(1000000, Math.floor(Number(player.score) || 0))),
+        lastDelta: Math.max(0, Math.min(5000, Math.floor(Number(player.lastDelta) || 0))),
+        lastBasePoints: Math.max(0, Math.min(2000, Math.floor(Number(player.lastBasePoints) || 0))),
+        lastStreakBonus: Math.max(0, Math.min(1000, Math.floor(Number(player.lastStreakBonus) || 0))),
+        streak: Math.max(0, Math.min(200, Math.floor(Number(player.streak) || 0))),
+        correctCount: Math.max(0, Math.min(200, Math.floor(Number(player.correctCount) || 0))),
+        answeredQIndex: Math.max(-1, Math.min(200, Math.floor(Number(answeredQIndex)))),
+        answerOption,
+        answerWords,
+        answerTimeLeft: Math.max(0, Math.min(120, Math.floor(Number(player.answerTimeLeft) || 0))),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, pPath);
+    }
+  }
+
+  async hostSyncAllPlayerScores(
+    pin: string,
+    players: LiveRoomPlayerPayload[],
+    answeredQIndexOverride?: number
+  ): Promise<void> {
+    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin) || players.length === 0) return;
+
+    const batch = writeBatch(db);
+    for (const player of players.slice(0, 100)) {
+      const safeId = sanitizeId(player.id, 64, 'p');
+      const pRef = doc(db, 'liveRooms', pin, 'players', safeId);
+      const ansQ =
+        typeof answeredQIndexOverride === 'number'
+          ? answeredQIndexOverride
+          : typeof player.answeredQIndex === 'number'
+            ? player.answeredQIndex
+            : -1;
+      const answerOption =
+        typeof player.currentAnswer === 'number' && player.currentAnswer >= 0 && player.currentAnswer <= 3
+          ? player.currentAnswer
+          : -1;
+      const answerWords = Array.isArray(player.currentAnswer)
+        ? player.currentAnswer.map((w) => clampString(w, 80, '')).filter(Boolean).slice(0, 12)
+        : [];
+
+      batch.update(pRef, {
+        score: Math.max(0, Math.min(1000000, Math.floor(Number(player.score) || 0))),
+        lastDelta: Math.max(0, Math.min(5000, Math.floor(Number(player.lastDelta) || 0))),
+        lastBasePoints: Math.max(0, Math.min(2000, Math.floor(Number(player.lastBasePoints) || 0))),
+        lastStreakBonus: Math.max(0, Math.min(1000, Math.floor(Number(player.lastStreakBonus) || 0))),
+        streak: Math.max(0, Math.min(200, Math.floor(Number(player.streak) || 0))),
+        correctCount: Math.max(0, Math.min(200, Math.floor(Number(player.correctCount) || 0))),
+        answeredQIndex: Math.max(-1, Math.min(200, Math.floor(ansQ))),
+        answerOption,
+        answerWords,
+        answerTimeLeft: Math.max(0, Math.min(120, Math.floor(Number(player.answerTimeLeft) || 0))),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, `liveRooms/${pin}/players`);
+    }
+  }
+
+  async hostKickPlayerDoc(pin: string, playerId: string): Promise<void> {
+    if (!auth.currentUser || !PIN_CLEAN_REGEX.test(pin)) return;
+    const safeId = sanitizeId(playerId, 64, 'p');
+    const pPath = `liveRooms/${pin}/players/${safeId}`;
+    try {
+      await deleteDoc(doc(db, 'liveRooms', pin, 'players', safeId));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, pPath);
+    }
+  }
+
+  async playerLookupRoom(pin: string): Promise<LiveRoomStatePayload | null> {
+    if (!PIN_CLEAN_REGEX.test(pin)) return null;
+    const roomPath = `liveRooms/${pin}`;
+    try {
+      const snap = await getDoc(doc(db, 'liveRooms', pin));
+      if (!snap.exists()) return null;
+      const room = firestoreDocToLiveRoom(snap.data() as Record<string, unknown>);
+      if (room.phase === 'CLOSED') return null;
+
+      const playersSnap = await getDocs(collection(db, 'liveRooms', pin, 'players'));
+      room.players = playersSnap.docs.map((d) =>
+        firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, room.currentQIndex)
+      );
+      return room;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, roomPath);
+    }
+  }
+
+  async playerJoinRoom(pin: string, player: LiveRoomPlayerPayload): Promise<void> {
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
+    const safeId = sanitizeId(player.id, 64, 'p');
+    const pPath = `liveRooms/${pin}/players/${safeId}`;
+    try {
+      await setDoc(
+        doc(db, 'liveRooms', pin, 'players', safeId),
+        buildLivePlayerCreatePayload(pin, { ...player, isBot: false })
+      );
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, pPath);
+    }
+  }
+
+  async playerSubmitAnswer(
+    pin: string,
+    playerId: string,
+    qIndex: number,
+    answerPayload: number | string[]
+  ): Promise<void> {
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
+    const safeId = sanitizeId(playerId, 64, 'p');
+    const pPath = `liveRooms/${pin}/players/${safeId}`;
+
+    const answerOption =
+      typeof answerPayload === 'number' && answerPayload >= 0 && answerPayload <= 3
+        ? answerPayload
+        : -1;
+    const answerWords = Array.isArray(answerPayload)
+      ? answerPayload.map((w) => clampString(w, 80, '')).filter(Boolean).slice(0, 12)
+      : [];
+
+    try {
+      await updateDoc(doc(db, 'liveRooms', pin, 'players', safeId), {
+        answeredQIndex: Math.max(0, Math.min(200, Math.floor(Number(qIndex) || 0))),
+        answerOption,
+        answerWords,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, pPath);
+    }
+  }
+
+  playerSubscribeRoom(
+    pin: string,
+    onRoomChanged: (room: LiveRoomStatePayload) => void,
+    onPlayersChanged: (players: LiveRoomPlayerPayload[]) => void,
+    onClosed: (reason: string) => void
+  ): void {
+    this.stopLiveRoomListeners();
+    if (!PIN_CLEAN_REGEX.test(pin)) return;
+
+    let latestQIndex = 0;
+
+    const roomUnsub = onSnapshot(
+      doc(db, 'liveRooms', pin),
+      (snap) => {
+        if (!snap.exists()) {
+          onClosed('Sesi kuis telah ditutup oleh Pengajar.');
+          return;
+        }
+        const room = firestoreDocToLiveRoom(snap.data() as Record<string, unknown>);
+        latestQIndex = room.currentQIndex;
+        if (room.phase === 'CLOSED') {
+          onClosed(room.closeReason || 'Pengajar telah keluar dan menutup sesi kuis.');
+          return;
+        }
+        onRoomChanged(room);
+      },
+      (error) => {
+        console.error('LiveRoom student room listener error:', error);
+      }
+    );
+
+    const playersUnsub = onSnapshot(
+      collection(db, 'liveRooms', pin, 'players'),
+      (snap) => {
+        const list = snap.docs.map((d) =>
+          firestoreDocToLivePlayer(d.id, d.data() as Record<string, unknown>, latestQIndex)
+        );
+        onPlayersChanged(list);
+      },
+      (error) => {
+        console.error('LiveRoom student players listener error:', error);
+      }
+    );
+
+    this.liveUnsubs.push(roomUnsub, playersUnsub);
   }
 }
 
