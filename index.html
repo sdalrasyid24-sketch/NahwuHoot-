@@ -1,0 +1,3975 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>NahwuHoot! — Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah</title>
+  <meta name="description" content="Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
+  <meta property="og:title" content="NahwuHoot! — Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
+  <meta property="og:description" content="Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
+  <meta property="og:type" content="website" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js untuk Efek Suara Real-Time -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Amiri (untuk teks Arab berharakat jelas) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-canvas: #f3f6f8;
+      --brand-primary: #0f766e;
+      --brand-dark: #115e59;
+      --accent-gold: #d97706;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-canvas);
+      color: #0f172a;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, select {
+      font-size: 16px;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pb-safe {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    /* Pola geometris Islami sangat halus di latar belakang terang */
+    .bg-pattern {
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230f766e' fill-opacity='0.045'%3E%3Cpath d='M30 0l8.5 21.5L60 30l-21.5 8.5L30 60l-8.5-21.5L0 30l21.5-8.5z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    /* Tipografi khusus teks Arab agar harakat terbaca tajam dan lega */
+    .arabic-text {
+      font-family: 'Amiri', serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.9;
+      font-weight: 700;
+    }
+
+    /* Efek tombol taktil bergaya game mobile */
+    .btn-3d {
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s ease, filter 0.15s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px) scale(0.985);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.25) !important;
+    }
+
+    /* 4 Warna Tombol Jawaban Game yang seimbang & tajam */
+    .ans-red {
+      background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+      box-shadow: 0 5px 0 #881337;
+    }
+    .ans-blue {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      box-shadow: 0 5px 0 #1e3a8a;
+    }
+    .ans-amber {
+      background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+      box-shadow: 0 5px 0 #78350f;
+    }
+    .ans-green {
+      background: linear-gradient(180deg, #059669 0%, #047857 100%);
+      box-shadow: 0 5px 0 #064e3b;
+    }
+
+    /* Animasi Pop-In */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animasi Podium Naik */
+    @keyframes riseUp {
+      0% { transform: translateY(80px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .podium-1 { animation: riseUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
+    .podium-2 { animation: riseUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
+    .podium-3 { animation: riseUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pop, .animate-float, .podium-1, .podium-2, .podium-3 {
+        animation: none !important;
+      }
+    }
+
+    /* Kartu bersih & modern */
+    .glass-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Scrollbar halus */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* Canvas confetti penuh layar */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="bg-pattern flex flex-col min-h-[100dvh] selection:bg-teal-600 selection:text-white">
+
+  <!-- Canvas Confetti untuk Podium Juara -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification Container (pengganti alert()) -->
+  <div id="toast-container" class="fixed top-16 sm:top-4 right-3 sm:right-4 left-3 sm:left-auto z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Navbar Atas Ringkas (Ramah Layar HP & Desktop) -->
+  <header class="w-full h-14 sm:h-16 px-3 sm:px-6 flex items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 backdrop-blur-md sticky top-0 z-40">
+    <div class="flex items-center gap-2.5 cursor-pointer min-w-0" onclick="confirmGoHome()">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-teal-700 flex items-center justify-center shadow-sm text-white font-black text-lg sm:text-xl shrink-0">
+        ن
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-black text-base sm:text-xl tracking-tight leading-none text-slate-900 truncate">
+          Nahwu<span class="text-teal-700">Hoot!</span>
+        </h1>
+        <p class="hidden sm:block text-xs text-slate-500 font-semibold truncate">Ma'had Al-Jami'ah · Nahwu-Sharaf</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <!-- Info Peran / PIN Ringkas -->
+      <div id="role-badge" class="hidden text-[11px] sm:text-xs font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-2.5 py-1.5 max-w-[140px] sm:max-w-none truncate"></div>
+
+      <!-- Tombol Suara -->
+      <button id="sound-toggle-btn" onclick="toggleSound()" title="Suara Efek"
+        class="min-h-[40px] min-w-[40px] sm:min-h-[42px] px-2.5 sm:px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 transition text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden sm:inline text-xs">Suara</span>
+      </button>
+
+      <!-- Tombol Kembali ke Beranda -->
+      <button id="home-btn" onclick="confirmGoHome()"
+        class="hidden min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-slate-100 hover:bg-rose-600 hover:text-white hover:border-rose-600 border border-slate-200 text-slate-700 transition text-xs font-extrabold whitespace-nowrap">
+        Keluar
+      </button>
+    </div>
+  </header>
+
+  <!-- Konten Utama Dinamis -->
+  <main id="app-root" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-3.5 sm:py-7 pb-safe flex flex-col justify-center">
+    <!-- Dirender oleh JavaScript -->
+  </main>
+
+  <!-- Modal Konfirmasi Kustom (pengganti confirm()) -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 shadow-2xl animate-pop text-slate-900">
+      <h3 id="modal-title" class="text-xl font-extrabold mb-2">Konfirmasi</h3>
+      <p id="modal-message" class="text-slate-600 text-sm mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">Batal</button>
+        <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+     * 1. BANK SOAL NAHWU-SHARAF PEMULA (BERDASARKAN SILABUS MA'HAD AL-JAMI'AH 32 JP)
+     *    Tipe Soal: 'mcq' (Objektif), 'tf' (Benar/Salah), 'arrange' (Menyusun Kalimat)
+     * ============================================================================ */
+    const QUIZ_PACKS = {
+      pack1: {
+        id: 'pack1',
+        title: 'Paket 1: Fondasi Kalimah & Isim',
+        subtitle: 'Silabus JP 1–6 (Kalimah, Muannats, Jumlah, Ma\'rifah, Dhamir)',
+        badge: 'JP 1–6',
+        questions: [
+          {
+            type: 'mcq',
+            q: 'Dalam ilmu Nahwu, kalimah (kata) bahasa Arab terbagi menjadi tiga jenis utama, yaitu...',
+            arabic: 'أَقْسَامُ الْكَلِمَةِ',
+            options: [
+              'Isim, Fi\'il, dan Huruf',
+              'Mufrad, Mutsanna, dan Jamak',
+              'Mudzakkar, Muannats, dan Taksir',
+              'Rafa\', Nashab, dan Jar'
+            ],
+            correct: 0,
+            explanation: 'Kalimah terdiri atas Isim (kata benda), Fi\'il (kata kerja), dan Huruf (kata penghubung).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «فِي» (di dalam) dan «إِلَى» (ke) termasuk dalam kategori Huruf, bukan Isim maupun Fi\'il.',
+            arabic: 'فِي — إِلَى — مِنْ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Huruf (seperti huruf jar فِي، إِلَى، مِنْ) tidak memiliki makna sempurna kecuali jika bersambung dengan kata lain.'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah kata berikut yang termasuk Isim Muannats karena berakhiran Ta\' Marbuthah?',
+            arabic: 'الِاسْمُ الْمُؤَنَّثُ',
+            options: ['مَدْرَسَةٌ (Madrasatun)', 'كِتَابٌ (Kitabun)', 'قَلَمٌ (Qalamun)', 'مَسْجِدٌ (Masjidun)'],
+            correct: 0,
+            explanation: 'مَدْرَسَةٌ (sekolah) berakhiran ta\' marbuthah (ة) yang merupakan tanda utama isim muannats.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «شَمْسٌ» (matahari) termasuk Isim Mudzakkar karena tidak memiliki huruf Ta\' Marbuthah (ة).',
+            arabic: 'شَمْسٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 1,
+            explanation: 'Salah! «شَمْسٌ» termasuk Muannats Majazi / Sama\'i (dianggap muannats menurut kaidah orang Arab meski tanpa ة).'
+          },
+          {
+            type: 'mcq',
+            q: 'Berdasarkan jumlahnya, kata berikut termasuk jenis isim apa?',
+            arabic: 'مُسْلِمَانِ',
+            options: ['Mutsanna (berjumlah dua)', 'Mufrad (tunggal)', 'Jamak Mudzakkar Salim', 'Jamak Taksir'],
+            correct: 0,
+            explanation: 'Tambahan alif dan nun (انِ) pada akhir isim mufrad menunjukkan bentuk Mutsanna (dua).'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Jamak Mudzakkar Salim (dalam keadaan rafa\') dari kata «مُؤْمِنٌ» adalah...',
+            arabic: 'جَمْعُ الْمُذَكَّرِ السَّالِمِ',
+            options: ['مُؤْمِنُونَ', 'مُؤْمِنَانِ', 'مُؤْمِنَاتٌ', 'أَمَانَةٌ'],
+            correct: 0,
+            explanation: 'Jamak Mudzakkar Salim dibentuk dengan menambahkan wawu dan nun (ونَ) saat rafa\': مُؤْمِنٌ → مُؤْمِنُونَ.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «مُسْلِمَاتٌ» merupakan contoh Jamak Muannats Salim karena diakhiri alif dan ta\' maftuhah (اتٌ).',
+            arabic: 'مُسْلِمَاتٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Jamak Muannats Salim dibentuk dengan menambahkan alif dan ta\' (اتٌ) di akhir isim mufradnya.'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Jamak Taksir yang tepat dari kata «كِتَابٌ» (buku) adalah...',
+            arabic: 'جَمْعُ التَّكْسِيرِ لِـ «كِتَابٌ»',
+            options: ['كُتُبٌ (Kutubun)', 'كِتَابَانِ (Kitabani)', 'كِتَابَاتٌ (Kitabatun)', 'كَاتِبُونَ (Katibuna)'],
+            correct: 0,
+            explanation: 'Jamak taksir mengalami perubahan susunan huruf dari mufradnya: كِتَابٌ menjadi كُتُبٌ.'
+          },
+          {
+            type: 'mcq',
+            q: 'Kata «الْقَلَمُ» termasuk Isim Ma\'rifah (tertentu) karena ditandai oleh...',
+            arabic: 'الْقَلَمُ',
+            options: ['Alif-Lam (ال) di awal kata', 'Tanwin di akhir kata', 'Huruf Jar sebelumnya', 'Dhamir muttashil'],
+            correct: 0,
+            explanation: 'Penambahan Alif-Lam (ال) mengubah isim nakirah (قَلَمٌ) menjadi isim ma\'rifah (الْقَلَمُ).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Dalam bahasa Arab, Alif-Lam (ال) dan Tanwin (ـٌ / ـً / ـٍ) boleh berkumpul bersamaan pada satu kata seperti «الْكِتَابٌ».',
+            arabic: 'الْكِتَابُ ✗ الْكِتَابٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 1,
+            explanation: 'Salah! Alif-Lam (tanda ma\'rifah) dan Tanwin tidak pernah boleh berkumpul pada satu isim.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kata-kata berikut menjadi kalimat sempurna: "Ini adalah sebuah buku baru."',
+            arabic: 'رَتِّبِ الْكَلِمَاتِ',
+            words: ['هٰذَا', 'كِتَابٌ', 'جَدِيدٌ'],
+            explanation: 'Susunan yang tepat: «هٰذَا كِتَابٌ جَدِيدٌ» (Isim Isyarah mudzakkar + Isim nakirah + sifatnya).'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah Dhamir Munfashil untuk orang ketiga tunggal laki-laki (dia lk.)?',
+            arabic: 'الضَّمِيرُ الْمُنْفَصِلُ',
+            options: ['هُوَ (Huwa)', 'هِيَ (Hiya)', 'أَنْتَ (Anta)', 'نَحْنُ (Nahnu)'],
+            correct: 0,
+            explanation: 'هُوَ digunakan untuk ghaib mufrad mudzakkar (dia seorang laki-laki).'
+          },
+          {
+            type: 'mcq',
+            q: 'Dhamir Munfashil yang tepat untuk menyatakan "kalian (jamak laki-laki)" adalah...',
+            arabic: 'ضَمِيرُ الْمُخَاطَبِ',
+            options: ['أَنْتُمْ (Antum)', 'هُمْ (Hum)', 'أَنْتُنَّ (Antunna)', 'أَنْتُمَا (Antuma)'],
+            correct: 0,
+            explanation: 'أَنْتُمْ digunakan untuk mukhathab jamak mudzakkar (kalian para laki-laki).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kata «كِتَابُكَ» (bukumu), huruf «كَ» yang bersambung di akhir disebut...',
+            arabic: 'كِتَابُكَ',
+            options: ['Dhamir Muttashil', 'Dhamir Munfashil', 'Isim Isyarah', 'Isim Maushul'],
+            correct: 0,
+            explanation: 'Dhamir muttashil adalah kata ganti yang bersambung langsung dengan kata sebelumnya.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kata-kata berikut menjadi kalimat: "Dia (pr.) adalah mahasiswi yang rajin."',
+            arabic: 'رَتِّبِ الْجُمْلَةَ',
+            words: ['هِيَ', 'طَالِبَةٌ', 'مُجْتَهِدَةٌ'],
+            explanation: 'Susunan yang tepat: «هِيَ طَالِبَةٌ مُجْتَهِدَةٌ» (Dhamir muannats + isim muannats + sifat muannats).'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah kata berikut yang merupakan Isim Isyarah (kata tunjuk dekat untuk mudzakkar)?',
+            arabic: 'اسْمُ الْإِشَارَةِ',
+            options: ['هٰذَا (Hadza)', 'الَّذِي (Alladzi)', 'فِي (Fi)', 'يَكْتُبُ (Yaktubu)'],
+            correct: 0,
+            explanation: 'هٰذَا (ini) adalah isim isyarah untuk menunjuk benda dekat berjenis mudzakkar.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «تِلْكَ» digunakan sebagai Isim Isyarah jauh untuk menunjuk benda berjenis Muannats (seperti تِلْكَ مَدْرَسَةٌ).',
+            arabic: 'تِلْكَ مَدْرَسَةٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! ذٰلِكَ untuk jauh mudzakkar, sedangkan تِلْكَ untuk jauh muannats.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kata-kata berikut menjadi kalimat: "Saya seorang mahasiswa di Ma\'had."',
+            arabic: 'رَتِّبِ الْجُمْلَةَ',
+            words: ['أَنَا', 'طَالِبٌ', 'فِي', 'الْمَعْهَدِ'],
+            explanation: 'Susunan yang tepat: «أَنَا طَالِبٌ فِي الْمَعْهَدِ» (Dhamir أَنَا + Khabar طَالِبٌ + Jar Majrur فِي الْمَعْهَدِ).'
+          }
+        ]
+      },
+      pack2: {
+        id: 'pack2',
+        title: 'Paket 2: Sharaf, Fi\'il & Tashrif',
+        subtitle: 'Silabus JP 7–12 (Wazan, Fi\'il, Mujarrad-Mazid, Tashrif)',
+        badge: 'JP 7–12',
+        questions: [
+          {
+            type: 'mcq',
+            q: 'Dalam ilmu Sharaf, wazan (pola timbangan) dasar untuk kata kerja 3 huruf asli adalah...',
+            arabic: 'الْوَزْنُ الْأَصْلِيُّ',
+            options: ['فَعَلَ (Fa\'ala)', 'اِفْتَعَلَ (Ifta\'ala)', 'اِسْتَفْعَلَ (Istaf\'ala)', 'تَفَعَّلَ (Tafa\'\'ala)'],
+            correct: 0,
+            explanation: 'Wazan فَعَلَ (Fa-Ain-Lam) digunakan sebagai timbangan standar 3 huruf asli (tsulatsi).'
+          },
+          {
+            type: 'mcq',
+            q: 'Akar kata (3 huruf asli) dari kata «مَكْتُوبٌ» (yang ditulis) adalah...',
+            arabic: 'مَكْتُوبٌ',
+            options: ['ك - ت - ب', 'م - ك - ت', 'ك - ت - و', 'ت - و - ب'],
+            correct: 0,
+            explanation: 'Huruf mim (م) dan wawu (و) adalah huruf tambahan pada pola مَفْعُولٌ, sedangkan aslinya ك-ت-ب.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «مَسْجِدٌ» (tempat sujud) memiliki akar kata 3 huruf asli «س - ج - د» dengan wazan «مَفْعِلٌ».',
+            arabic: 'مَسْجِدٌ ← س ج د',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Mim (م) di awal adalah huruf tambahan penunjuk Isim Makan (tempat), akar katanya س-ج-د.'
+          },
+          {
+            type: 'mcq',
+            q: 'Berdasarkan waktunya, kata «يَقْرَأُ» (sedang/akan membaca) termasuk...',
+            arabic: 'يَقْرَأُ',
+            options: ['Fi\'il Mudhari\'', 'Fi\'il Madhi', 'Fi\'il Amr', 'Isim Fa\'il'],
+            correct: 0,
+            explanation: 'Fi\'il mudhari\' diawali huruf mudhara\'ah (أ-ن-ي-ت) dan bermakna sedang atau akan terjadi.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Huruf-huruf Mudhara\'ah yang mengawali Fi\'il Mudhari\' terkumpul dalam singkatan «أَنَيْتُ» (أ، ن، ي، ت).',
+            arabic: 'حُرُوفُ الْمُضَارَعَةِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Keempat huruf awal fi\'il mudhari\' adalah Hamzah (أ), Nun (ن), Ya\' (ي), dan Ta\' (ت).'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Fi\'il Amr (kata perintah) dari «كَتَبَ - يَكْتُبُ» (menulis) adalah...',
+            arabic: 'كَتَبَ — يَكْتُبُ',
+            options: ['اُكْتُبْ (Uktub)', 'كَاتِبٌ (Katibun)', 'كِتَابَةٌ (Kitabatun)', 'مَكْتَبٌ (Maktabun)'],
+            correct: 0,
+            explanation: 'اُكْتُبْ berarti "tulislah!", merupakan bentuk fi\'il amr dari يَكْتُبُ.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah urutan Tashrif Fi\'il dari akar ك-ت-ب berikut secara berurutan: Madhi → Mudhari\' → Amr!',
+            arabic: 'مَاضِي ← مُضَارِع ← أَمْر',
+            words: ['كَتَبَ', 'يَكْتُبُ', 'اُكْتُبْ'],
+            explanation: 'Urutan tashrif fi\'il yang benar: كَتَبَ (Madhi) → يَكْتُبُ (Mudhari\') → اُكْتُبْ (Amr).'
+          },
+          {
+            type: 'mcq',
+            q: 'Fi\'il yang membutuhkan objek (maf\'ul bih) agar maknanya sempurna disebut...',
+            arabic: 'الْفِعْلُ وَالْمَفْعُولُ',
+            options: ['Fi\'il Muta\'addi', 'Fi\'il Lazim', 'Fi\'il Majhul', 'Fi\'il Jamid'],
+            correct: 0,
+            explanation: 'Fi\'il Muta\'addi (transitif) membutuhkan objek, sedangkan Fi\'il Lazim tidak membutuhkan objek.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata kerja «جَلَسَ» (duduk) termasuk Fi\'il Muta\'addi karena selalu membutuhkan objek langsung (Maf\'ul Bih).',
+            arabic: 'جَلَسَ الطَّالِبُ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 1,
+            explanation: 'Salah! «جَلَسَ» (duduk) adalah Fi\'il Lazim (intransitif) karena maknanya sudah sempurna tanpa objek langsung.'
+          },
+          {
+            type: 'mcq',
+            q: 'Kata «أَكْرَمَ» (memuliakan) dari akar ك-ر-م termasuk kategori...',
+            arabic: 'أَكْرَمَ (أَفْعَلَ)',
+            options: ['Tsulatsi Mazid (tambah 1 huruf)', 'Tsulatsi Mujarrad', 'Ruba\'i Mujarrad', 'Huruf Jar'],
+            correct: 0,
+            explanation: 'Tsulatsi Mazid adalah kata kerja 3 huruf asli yang mendapat tambahan huruf, seperti hamzah pada أَكْرَمَ.'
+          },
+          {
+            type: 'mcq',
+            q: 'Kata «اِسْتَغْفَرَ» (memohon ampun) mengikuti wazan Tsulatsi Mazid 3 huruf tambahan, yaitu...',
+            arabic: 'اِسْتَغْفَرَ',
+            options: ['اِسْتَفْعَلَ', 'اِفْتَعَلَ', 'تَفَاعَلَ', 'فَاعَلَ'],
+            correct: 0,
+            explanation: 'اِسْتَغْفَرَ berakar غ-ف-ر ditambah alif-sin-ta\' (اِسْتَ) mengikuti wazan اِسْتَفْعَلَ yang sering bermakna "meminta".'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «نَصَرَ» (menolong) termasuk Fi\'il Tsulatsi Mujarrad karena seluruh hurufnya (3 huruf) adalah huruf asli tanpa tambahan.',
+            arabic: 'نَصَرَ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Mujarrad artinya murni hanya terdiri dari huruf-huruf asli tanpa huruf ziyadah (tambahan).'
+          },
+          {
+            type: 'mcq',
+            q: 'Dalam Tashrif Istilahi, kata «عَالِمٌ» (orang yang berilmu) menempati bentuk...',
+            arabic: 'عَالِمٌ (فَاعِلٌ)',
+            options: ['Isim Fa\'il', 'Isim Maf\'ul', 'Masdar', 'Fi\'il Nahi'],
+            correct: 0,
+            explanation: 'Pola فَاعِلٌ seperti عَالِمٌ menunjukkan pelaku perbuatan (Isim Fa\'il).'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Isim Maf\'ul (yang ditolong) dari fi\'il «نَصَرَ» mengikuti pola «مَفْعُولٌ» adalah...',
+            arabic: 'اِسْمُ الْمَفْعُولِ مِنْ «نَصَرَ»',
+            options: ['مَنْصُورٌ', 'نَاصِرٌ', 'نَصْرًا', 'اُنْصُرْ'],
+            correct: 0,
+            explanation: 'Pola مَفْعُولٌ dari akar ن-ص-ر adalah مَنْصُورٌ (yang ditolong).'
+          },
+          {
+            type: 'mcq',
+            q: 'Dalam Tashrif Lughawi, bentuk fi\'il madhi «ذَهَبَ» untuk dhamir «أَنَا» (saya) adalah...',
+            arabic: 'أَنَا + ذَهَبَ',
+            options: ['ذَهَبْتُ (Dzahabtu)', 'ذَهَبْتَ (Dzahabta)', 'ذَهَبُوا (Dzahabu)', 'ذَهَبْنَا (Dzahabna)'],
+            correct: 0,
+            explanation: 'Untuk dhamir أَنَا (orang pertama tunggal), fi\'il madhi diakhiri huruf تُ menjadi ذَهَبْتُ.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat berikut dengan Fi\'il Madhi untuk dhamir أَنَا: "Aku telah pergi ke masjid."',
+            arabic: 'رَتِّبِ الْجُمْلَةَ',
+            words: ['ذَهَبْتُ', 'إِلَى', 'الْمَسْجِدِ'],
+            explanation: 'Susunan yang tepat: «ذَهَبْتُ إِلَى الْمَسْجِدِ» (Fi\'il Madhi + Fa\'il تُ + Jar Majrur).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Bentuk Fi\'il Mudhari\' dari «قَرَأَ - يَقْرَأُ» untuk dhamir «نَحْنُ» (kami) adalah «نَقْرَأُ».',
+            arabic: 'نَحْنُ نَقْرَأُ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Untuk dhamir نَحْنُ, fi\'il mudhari\' diawali huruf Nun (نَ) menjadi نَقْرَأُ.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat Fi\'il Mudhari\' berikut: "Mahasiswa itu sedang membaca buku."',
+            arabic: 'رَتِّبِ الْجُمْلَةَ',
+            words: ['يَقْرَأُ', 'الطَّالِبُ', 'الْكِتَابَ'],
+            explanation: 'Susunan yang tepat: «يَقْرَأُ الطَّالِبُ الْكِتَابَ» (Fi\'il Mudhari\' + Fa\'il + Maf\'ul Bih).'
+          }
+        ]
+      },
+      pack3: {
+        id: 'pack3',
+        title: 'Paket 3: Pola Kalimat & I\'rab Dasar',
+        subtitle: 'Silabus JP 13–20 (Jumlah, I\'rab, Fa\'il, Kana-Inna, Idhafah)',
+        badge: 'JP 13–20',
+        questions: [
+          {
+            type: 'mcq',
+            q: 'Kalimat berikut diawali oleh isim, sehingga merupakan contoh dari...',
+            arabic: 'الطَّالِبُ مُجْتَهِدٌ',
+            options: ['Jumlah Ismiyah', 'Jumlah Fi\'liyah', 'Frasa Idhafah', 'Kalimat Pasif'],
+            correct: 0,
+            explanation: 'Kalimat yang diawali isim (Mubtada\' + Khabar) disebut Jumlah Ismiyah.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah Jumlah Ismiyah (Mubtada\' + Khabar + Keterangan): "Masjid itu bersih dan luas."',
+            arabic: 'الْجُمْلَةُ الْاِسْمِيَّةُ',
+            words: ['الْمَسْجِدُ', 'نَظِيفٌ', 'وَوَاسِعٌ'],
+            explanation: 'Susunan yang tepat: «الْمَسْجِدُ نَظِيفٌ وَوَاسِعٌ» (Mubtada\' ma\'rifah marfu\' + Khabar nakirah marfu\').'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat berikut, kedudukan kata «أَحْمَدُ» adalah sebagai...',
+            arabic: 'قَرَأَ أَحْمَدُ الْقُرْآنَ',
+            options: ['Fa\'il (Pelaku)', 'Mubtada\'', 'Maf\'ul Bih', 'Khabar'],
+            correct: 0,
+            explanation: 'أَحْمَدُ adalah pelaku dari fi\'il قَرَأَ sehingga menjadi Fa\'il yang berstatus marfu\'.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Dalam kaidah Nahwu, Fa\'il (pelaku) pada Jumlah Fi\'liyah selalu berstatus I\'rab Rafa\' (Marfu\').',
+            arabic: 'حُكْمُ الْفَاعِلِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Fa\'il termasuk golongan Marfu\'atul Asma\' (isim-isim yang selalu marfu\').'
+          },
+          {
+            type: 'mcq',
+            q: 'Tanda i\'rab Rafa\' asli untuk isim mufrad seperti «مُحَمَّدٌ» adalah...',
+            arabic: 'عَلَامَةُ الرَّفْعِ الْأَصْلِيَّةُ',
+            options: ['Dhammah (ـُ / ـٌ)', 'Fathah (ـَ / ـً)', 'Kasrah (ـِ / ـٍ)', 'Sukun (ـْ)'],
+            correct: 0,
+            explanation: 'Tanda asli rafa\' adalah Dhammah, tanda asli nashab Fathah, dan tanda asli jar Kasrah.'
+          },
+          {
+            type: 'mcq',
+            q: 'Tanda i\'rab Rafa\' untuk Isim Mutsanna seperti «الطَّالِبَانِ» adalah...',
+            arabic: 'الطَّالِبَانِ مُجْتَهِدَانِ',
+            options: ['Huruf Alif (ا)', 'Harakat Dhammah', 'Huruf Wawu (و)', 'Huruf Ya\' (ي)'],
+            correct: 0,
+            explanation: 'Isim Mutsanna dirafa\'kan dengan huruf Alif (ا) sebagai pengganti dhammah, dan dinashab/dijarkan dengan Ya\' (ي).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Isim Mabni (seperti هٰذَا، هُوَ، الَّذِي) harakat akhirnya berubah-ubah sesuai kedudukannya dalam kalimat.',
+            arabic: 'الْمُعْرَبُ وَالْمَبْنِيُّ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 1,
+            explanation: 'Salah! Yang harakat akhirnya berubah adalah Mu\'rab, sedangkan Mabni harakat akhirnya selalu tetap.'
+          },
+          {
+            type: 'mcq',
+            q: 'Ketika «كَانَ» masuk pada kalimat «الْجَوُّ بَارِدٌ», susunan i\'rab yang benar adalah...',
+            arabic: 'كَانَ + الْجَوُّ بَارِدٌ',
+            options: ['كَانَ الْجَوُّ بَارِدًا', 'كَانَ الْجَوَّ بَارِدٌ', 'كَانَ الْجَوِّ بَارِدٍ', 'كَانَ الْجَوُّ بَارِدٌ'],
+            correct: 0,
+            explanation: 'Kana merafa\'kan isimnya (الْجَوُّ) dan menashabkan khabarnya (بَارِدًا).'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan «كَانَ» yang benar i\'rabnya: "Dahulu udara itu dingin."',
+            arabic: 'كَانَ وَأَخَوَاتُهَا',
+            words: ['كَانَ', 'الْجَوُّ', 'بَارِدًا'],
+            explanation: 'Susunan tepat: «كَانَ الْجَوُّ بَارِدًا» (كَانَ + Isim Kana marfu\' + Khabar Kana manshub).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pengaruh «إِنَّ» (Inna) ketika masuk pada Mubtada\' dan Khabar adalah...',
+            arabic: 'إِنَّ وَأَخَوَاتُهَا',
+            options: [
+              'Menashabkan isimnya & merafa\'kan khabarnya',
+              'Merafa\'kan isimnya & menashabkan khabarnya',
+              'Menjarkan isim dan khabarnya',
+              'Menjazmkan fi\'il mudhari\''
+            ],
+            correct: 0,
+            explanation: 'Inna bekerja kebalikan dari Kana: menashabkan isimnya dan merafa\'kan khabarnya.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan «إِنَّ» yang benar i\'rabnya: "Sesungguhnya ilmu itu cahaya."',
+            arabic: 'إِنَّ وَأَخَوَاتُهَا',
+            words: ['إِنَّ', 'الْعِلْمَ', 'نُورٌ'],
+            explanation: 'Susunan tepat: «إِنَّ الْعِلْمَ نُورٌ» (إِنَّ + Isim Inna manshub الْعِلْمَ + Khabar Inna marfu\' نُورٌ).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kalimat «إِنَّ اللّٰهَ غَفُورٌ» sudah benar i\'rabnya karena «اللّٰهَ» manshub (fathah) dan «غَفُورٌ» marfu\' (dhammah).',
+            arabic: 'إِنَّ اللّٰهَ غَفُورٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! إِنَّ menashabkan isimnya (اللّٰهَ) dan merafa\'kan khabarnya (غَفُورٌ).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada frasa «فِي الْمَسْجِدِ», kata «الْمَسْجِدِ» berharakat kasrah karena berkedudukan sebagai...',
+            arabic: 'فِي الْمَسْجِدِ',
+            options: ['Isim Majrur (didahului huruf jar)', 'Fa\'il yang marfu\'', 'Maf\'ul Bih yang manshub', 'Na\'ibul Fa\'il'],
+            correct: 0,
+            explanation: 'Huruf فِي adalah huruf jar yang menyebabkan isim setelahnya menjadi majrur (kasrah).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada frasa Idhafah «كِتَابُ الطَّالِبِ» (buku mahasiswa), kata «الطَّالِبِ» berkedudukan sebagai...',
+            arabic: 'كِتَابُ الطَّالِبِ',
+            options: ['Mudhaf Ilaih (Majrur)', 'Mudhaf (Marfu\')', 'Na\'at (Sifat)', 'Mubtada\''],
+            correct: 0,
+            explanation: 'Dalam idhafah, kata pertama adalah Mudhaf dan kata kedua adalah Mudhaf Ilaih yang selalu majrur.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata pertama pada susunan Idhafah (Mudhaf) boleh diberi tanwin seperti «كِتَابٌ الطَّالِبِ».',
+            arabic: 'كِتَابُ الطَّالِبِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 1,
+            explanation: 'Salah! Mudhaf tidak boleh diberi Alif-Lam (ال) dan tidak boleh diberi tanwin.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan frasa Idhafah berikut: "Ini adalah buku milik mahasiswa itu."',
+            arabic: 'تَرْكِيبُ الْإِضَافَةِ',
+            words: ['هٰذَا', 'كِتَابُ', 'الطَّالِبِ'],
+            explanation: 'Susunan tepat: «هٰذَا كِتَابُ الطَّالِبِ» (Mubtada\' هٰذَا + Mudhaf كِتَابُ + Mudhaf Ilaih majrur الطَّالِبِ).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada frasa «الطَّالِبُ الذَّكِيُّ» (mahasiswa yang cerdas), kata «الذَّكِيُّ» termasuk Tawabi\' jenis...',
+            arabic: 'الطَّالِبُ الذَّكِيُّ',
+            options: ['Na\'at (Sifat)', 'Athaf', 'Taukid', 'Badal'],
+            correct: 0,
+            explanation: 'الذَّكِيُّ menyifati الطَّالِبُ dan mengikuti i\'rabnya, sehingga disebut Na\'at.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat Jumlah Fi\'liyah dengan Na\'at (sifat) berikut: "Mahasiswa yang cerdas itu telah hadir."',
+            arabic: 'النَّعْتُ وَالْمَنْعُوتُ',
+            words: ['حَضَرَ', 'الطَّالِبُ', 'الذَّكِيُّ'],
+            explanation: 'Susunan tepat: «حَضَرَ الطَّالِبُ الذَّكِيُّ» (Fi\'il + Fa\'il marfu\' + Na\'at yang mengikuti rafa\' dan ma\'rifahnya).'
+          }
+        ]
+      },
+      pack4: {
+        id: 'pack4',
+        title: 'Paket 4: Evaluasi Lengkap Nahwu-Sharaf',
+        subtitle: 'Silabus JP 1–32 (Maf\'ulat, Hal, Fi\'il Mudhari\', Teks)',
+        badge: 'JP 1–32',
+        questions: [
+          {
+            type: 'mcq',
+            q: 'Pada kalimat berikut, kata «الْمَاءَ» berharakat fathah karena berkedudukan sebagai...',
+            arabic: 'شَرِبَ زَيْدٌ الْمَاءَ',
+            options: ['Maf\'ul Bih (Objek)', 'Fa\'il (Pelaku)', 'Mudhaf Ilaih', 'Khabar Kana'],
+            correct: 0,
+            explanation: 'الْمَاءَ adalah objek yang dikenai perbuatan minum, disebut Maf\'ul Bih (manshub).'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah Jumlah Fi\'liyah lengkap (Fi\'il + Fa\'il + Maf\'ul Bih): "Zaid telah meminum air."',
+            arabic: 'الْمَفْعُولُ بِهِ',
+            words: ['شَرِبَ', 'زَيْدٌ', 'الْمَاءَ'],
+            explanation: 'Susunan tepat: «شَرِبَ زَيْدٌ الْمَاءَ» (Fi\'il Madhi + Fa\'il marfu\' + Maf\'ul Bih manshub).'
+          },
+          {
+            type: 'mcq',
+            q: 'Kata «فَهْمًا» pada kalimat «فَهِمْتُ الدَّرْسَ فَهْمًا» berfungsi menguatkan perbuatan dan disebut...',
+            arabic: 'فَهِمْتُ الدَّرْسَ فَهْمًا',
+            options: ['Maf\'ul Mutlaq', 'Maf\'ul Fih', 'Hal', 'Mustatsna'],
+            correct: 0,
+            explanation: 'Masdar manshub dari fi\'il yang sama untuk penegasan disebut Maf\'ul Mutlaq.'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «سَافَرْتُ صَبَاحًا» (Aku bepergian di waktu pagi), kata «صَبَاحًا» adalah...',
+            arabic: 'سَافَرْتُ صَبَاحًا',
+            options: ['Maf\'ul Fih (Zharaf Zaman)', 'Maf\'ul Li-ajlih', 'Tamyiz', 'Munada'],
+            correct: 0,
+            explanation: 'Keterangan waktu terjadinya perbuatan disebut Maf\'ul Fih (Zharaf Zaman).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «رَغْبَةً» pada kalimat «أَتَعَلَّمُ الْعَرَبِيَّةَ رَغْبَةً فِي الْفَهْمِ» adalah Maf\'ul Li-ajlih karena menjelaskan alasan/tujuan perbuatan.',
+            arabic: 'رَغْبَةً فِي الْفَهْمِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Maf\'ul Li-ajlih adalah isim masdar manshub yang menjawab pertanyaan "mengapa" suatu perbuatan dilakukan.'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «جَاءَ الطَّالِبُ مُبْتَسِمًا», kata «مُبْتَسِمًا» (sambil tersenyum) berkedudukan sebagai...',
+            arabic: 'جَاءَ الطَّالِبُ مُبْتَسِمًا',
+            options: ['Hal (Keterangan Keadaan)', 'Na\'at', 'Badal', 'Taukid'],
+            correct: 0,
+            explanation: 'Isim nakirah manshub yang menjelaskan keadaan pelaku saat beraksi disebut Hal.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan keterangan keadaan (Hal): "Mahasiswa itu datang sambil tersenyum."',
+            arabic: 'الْحَالُ',
+            words: ['جَاءَ', 'الطَّالِبُ', 'مُبْتَسِمًا'],
+            explanation: 'Susunan tepat: «جَاءَ الطَّالِبُ مُبْتَسِمًا» (Fi\'il + Shahibul Hal ma\'rifah + Hal nakirah manshub).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Syarat utama Hal (keterangan keadaan) adalah harus berupa isim Nakirah dan ber-i\'rab Manshub.',
+            arabic: 'شَرْطُ الْحَالِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Hal umumnya nakirah dan manshub, sedangkan Shahibul Hal (yang dijelaskan keadaannya) umumnya ma\'rifah.'
+          },
+          {
+            type: 'mcq',
+            q: 'Jika fi\'il mudhari\' «يَذْهَبُ» didahului amil nashab «لَنْ», maka bacaan akhirnya menjadi...',
+            arabic: 'لَنْ + يَذْهَبُ',
+            options: ['لَنْ يَذْهَبَ (Fathah)', 'لَنْ يَذْهَبْ (Sukun)', 'لَنْ يَذْهَبُ (Dhammah)', 'لَنْ يَذْهَبِ (Kasrah)'],
+            correct: 0,
+            explanation: 'لَنْ adalah amil nashab yang menashabkan fi\'il mudhari\' shahih akhir dengan fathah.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan Amil Nashab «لَنْ»: "Orang yang malas itu tidak akan sukses."',
+            arabic: 'نَوَاصِبُ الْمُضَارِعِ',
+            words: ['لَنْ', 'يَنْجَحَ', 'الْكَسْلَانُ'],
+            explanation: 'Susunan tepat: «لَنْ يَنْجَحَ الْكَسْلَانُ» (لَنْ menashabkan fi\'il mudhari\' يَنْجَحَ dengan fathah).'
+          },
+          {
+            type: 'mcq',
+            q: 'Jika fi\'il mudhari\' «يَكْتُبُ» didahului amil jazm «لَمْ», maka bentuk yang benar adalah...',
+            arabic: 'لَمْ + يَكْتُبُ',
+            options: ['لَمْ يَكْتُبْ (Majzum Sukun)', 'لَمْ يَكْتُبَ (Manshub)', 'لَمْ يَكْتُبُ (Marfu\')', 'لَمْ يَكْتُبِ (Kasrah)'],
+            correct: 0,
+            explanation: 'لَمْ adalah amil jazm yang menjadikan fi\'il mudhari\' shahih akhir berharakat sukun.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Huruf «لَا النَّاهِيَةُ» (La larangan, seperti لَا تَكْسَلْ) termasuk Amil Jazm yang mensukunkan fi\'il mudhari\' shahih akhir.',
+            arabic: 'لَا تَكْسَلْ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! لَا النَّاهِيَةُ menjazmkan fi\'il mudhari\' (berbeda dengan لَا النَّافِيَةُ yang tidak mengubah harakat).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat pasif «كُتِبَ الدَّرْسُ» (Pelajaran telah ditulis), kedudukan kata «الدَّرْسُ» adalah...',
+            arabic: 'كُتِبَ الدَّرْسُ',
+            options: ['Na\'ibul Fa\'il (Marfu\')', 'Maf\'ul Bih (Manshub)', 'Fa\'il (Marfu\')', 'Mubtada\''],
+            correct: 0,
+            explanation: 'Ketika kalimat diubah ke bentuk pasif (majhul), objek menggantikan pelaku sebagai Na\'ibul Fa\'il (marfu\').'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat pasif (Fi\'il Majhul + Na\'ibul Fa\'il + Keterangan): "Al-Qur\'an telah dibaca di masjid."',
+            arabic: 'الْمَبْنِيُّ لِلْمَجْهُولِ',
+            words: ['قُرِئَ', 'الْقُرْآنُ', 'فِي', 'الْمَسْجِدِ'],
+            explanation: 'Susunan tepat: «قُرِئَ الْقُرْآنُ فِي الْمَسْجِدِ» (Fi\'il Madhi Majhul قُرِئَ + Na\'ibul Fa\'il marfu\' الْقُرْآنُ).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Untuk mengubah Fi\'il Madhi 3 huruf menjadi bentuk Majhul (pasif), huruf pertamanya didhammahkan dan huruf sebelum akhirnya dikasrahkan (seperti كَتَبَ → كُتِبَ).',
+            arabic: 'كَتَبَ ← كُتِبَ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Kaidah Fi\'il Madhi Majhul adalah dhammah di awal dan kasrah sebelum akhir (فُعِلَ).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «حَضَرَ الطُّلَّابُ إِلَّا خَالِدًا», kata «خَالِدًا» setelah «إِلَّا» disebut...',
+            arabic: 'حَضَرَ الطُّلَّابُ إِلَّا خَالِدًا',
+            options: ['Mustatsna (Pengecualian)', 'Munada (Panggilan)', 'Maf\'ul Li-ajlih', 'Isim Inna'],
+            correct: 0,
+            explanation: 'Kata yang dikecualikan setelah huruf istitsna\' «إِلَّا» disebut Mustatsna.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Pada kalimat panggilan «يَا طَالِبَ الْعِلْمِ» (Wahai penuntut ilmu), kata «طَالِبَ» berharakat fathah (manshub) karena termasuk Munada Mudhaf.',
+            arabic: 'يَا طَالِبَ الْعِلْمِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Munada yang berbentuk Idhafah (Mudhaf) hukum i\'rabnya adalah Manshub (fathah).'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan Istitsna\' (pengecualian): "Para mahasiswa hadir kecuali Khalid."',
+            arabic: 'الْاِسْتِثْنَاءُ',
+            words: ['حَضَرَ', 'الطُّلَّابُ', 'إِلَّا', 'خَالِدًا'],
+            explanation: 'Susunan tepat: «حَضَرَ الطُّلَّابُ إِلَّا خَالِدًا» (Kalimat positif sempurna → Mustatsna wajib manshub).'
+          }
+        ]
+      }
+    };
+
+    // Simpan salinan soal bawaan silabus untuk fitur Reset
+    const DEFAULT_QUIZ_PACKS_JSON = JSON.stringify(QUIZ_PACKS);
+    const STORAGE_PACKS_KEY = 'nahwuhoot_custom_packs_v2';
+
+    function loadSavedPacks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_PACKS_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        Object.keys(saved).forEach(packId => {
+          if (QUIZ_PACKS[packId] && Array.isArray(saved[packId].questions)) {
+            QUIZ_PACKS[packId].questions = saved[packId].questions;
+          }
+        });
+      } catch (e) {}
+    }
+
+    function savePacksToStorage() {
+      try {
+        localStorage.setItem(STORAGE_PACKS_KEY, JSON.stringify(QUIZ_PACKS));
+      } catch (e) {}
+    }
+
+    let firebaseBridgeBound = false;
+
+    function initFirebaseBridge() {
+      if (firebaseBridgeBound) return;
+      const fb = window.NahwuFirebase;
+      if (!fb) return;
+      firebaseBridgeBound = true;
+
+      fb.onStatusChange((status) => {
+        App.firebase = status;
+        if (App.screen === 'HOST_LOBBY' || App.screen === 'HOST_EDITOR' || App.screen === 'HOST_LOGIN') {
+          render();
+        }
+      });
+
+      try {
+        const defaultPacks = JSON.parse(DEFAULT_QUIZ_PACKS_JSON);
+        fb.registerDefaultPacks(defaultPacks, (packId, questions) => {
+          if (QUIZ_PACKS[packId] && Array.isArray(questions) && questions.length > 0) {
+            QUIZ_PACKS[packId].questions = questions;
+            savePacksToStorage();
+            if (
+              App.role === 'HOST' &&
+              App.room.packId === packId &&
+              (App.room.phase === 'LOBBY' || App.screen === 'HOST_EDITOR')
+            ) {
+              App.room.questions = prepareQuestions(packId);
+              if (App.room.pin) {
+                syncRoomToAll();
+              }
+            }
+            if (App.screen === 'HOST_LOBBY' || App.screen === 'HOST_EDITOR') {
+              render();
+            }
+          }
+        });
+      } catch (e) {}
+    }
+
+    async function connectFirebaseGoogle() {
+      SoundFX.click();
+      const fb = window.NahwuFirebase;
+      if (!fb) {
+        showToast('Modul Firebase sedang dimuat, coba sesaat lagi.', 'info');
+        return;
+      }
+      try {
+        const user = await fb.signInWithGoogle();
+        showToast(`Firebase terhubung (${user.email || 'Google'}). Menyinkronkan soal ke Cloud Firestore...`, 'success');
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Gagal login Google untuk Firebase.', 'error');
+      }
+    }
+
+    async function disconnectFirebaseGoogle() {
+      SoundFX.click();
+      const fb = window.NahwuFirebase;
+      if (!fb) return;
+      try {
+        await fb.signOutFirebase();
+        showToast('Koneksi Cloud Firebase diputus.', 'info');
+      } catch (err) {
+        showToast('Gagal memutus koneksi Firebase.', 'error');
+      }
+    }
+
+    function renderFirebaseSyncCard() {
+      const fb = App.firebase || { connected: false, syncing: false, user: null, error: null };
+      if (fb.connected && fb.user) {
+        return `
+          <div class="rounded-2xl p-3.5 sm:p-4 bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs sm:text-sm font-black text-emerald-900">Bank Soal Tersimpan di Firebase</span>
+                  ${fb.syncing ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Menyinkronkan...</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[10px] font-extrabold">Tersinkron</span>'}
+                </div>
+                <p class="text-[11px] text-emerald-800/85 truncate">
+                  Akun: <strong>${escapeHtml(fb.user.email || fb.user.displayName || 'Admin Google')}</strong> • Semua soal otomatis tersimpan di Cloud Firestore.
+                </p>
+              </div>
+            </div>
+            <button type="button" onclick="disconnectFirebaseGoogle()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold transition shrink-0">
+              Putuskan
+            </button>
+          </div>
+          ${fb.error ? `
+            <div class="rounded-2xl p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+              ⚠️ ${escapeHtml(fb.error)}
+            </div>
+          ` : ''}
+        `;
+      }
+
+      return `
+        <div class="rounded-2xl p-3.5 sm:p-4 bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center text-lg shrink-0">☁️</div>
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-black text-sky-950">Simpan &amp; Sinkronkan Bank Soal ke Firebase</p>
+              <p class="text-[11px] text-sky-800/90">
+                Hubungkan akun Google Admin agar seluruh 72 soal &amp; hasil edit tersimpan permanen di Cloud Firestore antar perangkat.
+              </p>
+            </div>
+          </div>
+          <button type="button" onclick="connectFirebaseGoogle()" ${fb.syncing ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black transition shadow-sm shrink-0 disabled:opacity-60">
+            ${fb.syncing ? 'Menghubungkan...' : '☁️ Hubungkan Firebase (Google)'}
+          </button>
+        </div>
+        ${fb.error ? `
+          <div class="rounded-2xl p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+            ⚠️ ${escapeHtml(fb.error)}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    /* ============================================================================
+     * 2. DAFTAR AVATAR & NAMA BOT SIMULASI MA'HAD
+     * ============================================================================ */
+    const AVATAR_CATEGORIES = [
+      { id: 'all', label: 'Semua' },
+      { id: 'hewan', label: '🦁 Hewan' },
+      { id: 'emotikon', label: '😎 Emotikon' },
+      { id: 'karakter', label: '🧕 Karakter' },
+      { id: 'ilmu', label: '📚 Ilmu' },
+      { id: 'semangat', label: '⚡ Semangat' }
+    ];
+
+    const AVATARS = [
+      { id: 'av1', emoji: '👳‍♂️', label: 'Santri', cat: 'karakter', bg: 'from-emerald-400 to-teal-600' },
+      { id: 'av2', emoji: '🧕', label: 'Santriwati', cat: 'karakter', bg: 'from-pink-400 to-rose-600' },
+      { id: 'av3', emoji: '🦉', label: 'Cendekia', cat: 'hewan', bg: 'from-amber-400 to-orange-600' },
+      { id: 'av4', emoji: '🦁', label: 'Asad', cat: 'hewan', bg: 'from-yellow-400 to-amber-600' },
+      { id: 'av5', emoji: '🦊', label: 'Fathanah', cat: 'hewan', bg: 'from-orange-400 to-red-600' },
+      { id: 'av6', emoji: '🐼', label: 'Hilm', cat: 'hewan', bg: 'from-slate-300 to-slate-600' },
+      { id: 'av7', emoji: '🐱', label: 'Hurairah', cat: 'hewan', bg: 'from-violet-400 to-purple-600' },
+      { id: 'av8', emoji: '🦅', label: 'Saqr', cat: 'hewan', bg: 'from-sky-400 to-blue-600' },
+      { id: 'av9', emoji: '📚', label: 'Kitab', cat: 'ilmu', bg: 'from-indigo-400 to-blue-700' },
+      { id: 'av10', emoji: '🖋️', label: 'Qalam', cat: 'ilmu', bg: 'from-cyan-400 to-teal-600' },
+      { id: 'av11', emoji: '🌙', label: 'Hilal', cat: 'ilmu', bg: 'from-amber-300 to-indigo-600' },
+      { id: 'av12', emoji: '⭐', label: 'Najm', cat: 'ilmu', bg: 'from-yellow-300 to-orange-500' },
+      { id: 'av13', emoji: '🚀', label: 'Himah', cat: 'semangat', bg: 'from-fuchsia-400 to-purple-700' },
+      { id: 'av14', emoji: '🐪', label: 'Jamal', cat: 'hewan', bg: 'from-amber-500 to-yellow-700' },
+      { id: 'av15', emoji: '🕌', label: 'Mahad', cat: 'ilmu', bg: 'from-emerald-400 to-green-700' },
+      { id: 'av16', emoji: '🎓', label: 'Thalib', cat: 'karakter', bg: 'from-blue-400 to-indigo-700' },
+      { id: 'av17', emoji: '🧑‍🎓', label: 'Sarjana', cat: 'karakter', bg: 'from-teal-400 to-cyan-700' },
+      { id: 'av18', emoji: '🧔', label: 'Ustadz Muda', cat: 'karakter', bg: 'from-emerald-500 to-slate-700' },
+      { id: 'av19', emoji: '👩‍🏫', label: 'Murobbiyah', cat: 'karakter', bg: 'from-rose-400 to-purple-600' },
+      { id: 'av20', emoji: '🥷', label: 'Mujahid', cat: 'karakter', bg: 'from-slate-600 to-slate-900' },
+      { id: 'av21', emoji: '🧙‍♂️', label: 'Hakim', cat: 'karakter', bg: 'from-indigo-500 to-violet-700' },
+      { id: 'av22', emoji: '🦸‍♂️', label: 'Pahlawan', cat: 'karakter', bg: 'from-blue-500 to-rose-600' },
+      { id: 'av23', emoji: '🦸‍♀️', label: 'Srikandi', cat: 'karakter', bg: 'from-fuchsia-500 to-rose-600' },
+      { id: 'av24', emoji: '🐯', label: 'Namir', cat: 'hewan', bg: 'from-amber-400 to-orange-700' },
+      { id: 'av25', emoji: '🐺', label: 'Dzi\'b', cat: 'hewan', bg: 'from-slate-400 to-blue-800' },
+      { id: 'av26', emoji: '🐎', label: 'Faras', cat: 'hewan', bg: 'from-amber-600 to-stone-800' },
+      { id: 'av27', emoji: '🐬', label: 'Dalfin', cat: 'hewan', bg: 'from-cyan-400 to-blue-600' },
+      { id: 'av28', emoji: '🐝', label: 'Nahlah', cat: 'hewan', bg: 'from-yellow-400 to-amber-500' },
+      { id: 'av29', emoji: '🦌', label: 'Ghazal', cat: 'hewan', bg: 'from-orange-300 to-amber-700' },
+      { id: 'av30', emoji: '🦋', label: 'Farasyah', cat: 'hewan', bg: 'from-sky-400 to-indigo-600' },
+      { id: 'av31', emoji: '📜', label: 'Makhtut', cat: 'ilmu', bg: 'from-amber-300 to-yellow-600' },
+      { id: 'av32', emoji: '🧭', label: 'Qiblah', cat: 'ilmu', bg: 'from-teal-500 to-emerald-800' },
+      { id: 'av33', emoji: '🏮', label: 'Fanus', cat: 'ilmu', bg: 'from-red-400 to-amber-600' },
+      { id: 'av34', emoji: '👑', label: 'Taj', cat: 'ilmu', bg: 'from-yellow-400 to-amber-600' },
+      { id: 'av35', emoji: '⚡', label: 'Barq', cat: 'semangat', bg: 'from-amber-400 to-blue-600' },
+      { id: 'av36', emoji: '🔥', label: 'Syu\'lah', cat: 'semangat', bg: 'from-orange-500 to-rose-600' },
+      { id: 'av37', emoji: '💎', label: 'Jauhar', cat: 'semangat', bg: 'from-cyan-400 to-indigo-600' },
+      { id: 'av38', emoji: '🏆', label: 'Fath', cat: 'semangat', bg: 'from-yellow-400 to-orange-600' },
+      { id: 'av39', emoji: '🌿', label: 'Rayhan', cat: 'semangat', bg: 'from-lime-400 to-emerald-600' },
+      { id: 'av40', emoji: '☄️', label: 'Syihab', cat: 'semangat', bg: 'from-violet-500 to-fuchsia-700' },
+      { id: 'av41', emoji: '🐻', label: 'Beruang', cat: 'hewan', bg: 'from-amber-500 to-amber-800' },
+      { id: 'av42', emoji: '🐨', label: 'Koala', cat: 'hewan', bg: 'from-slate-300 to-slate-500' },
+      { id: 'av43', emoji: '🐰', label: 'Kelinci', cat: 'hewan', bg: 'from-pink-300 to-rose-500' },
+      { id: 'av44', emoji: '🐹', label: 'Hamster', cat: 'hewan', bg: 'from-orange-300 to-amber-500' },
+      { id: 'av45', emoji: '🐻‍❄️', label: 'Beruang Kutub', cat: 'hewan', bg: 'from-sky-200 to-cyan-500' },
+      { id: 'av46', emoji: '🦝', label: 'Rakun', cat: 'hewan', bg: 'from-zinc-400 to-slate-700' },
+      { id: 'av47', emoji: '🦒', label: 'Jerapah', cat: 'hewan', bg: 'from-yellow-300 to-amber-600' },
+      { id: 'av48', emoji: '🐘', label: 'Gajah', cat: 'hewan', bg: 'from-slate-400 to-indigo-600' },
+      { id: 'av49', emoji: '🦓', label: 'Zebra', cat: 'hewan', bg: 'from-neutral-400 to-neutral-800' },
+      { id: 'av50', emoji: '🦘', label: 'Kanguru', cat: 'hewan', bg: 'from-orange-400 to-amber-700' },
+      { id: 'av51', emoji: '🦏', label: 'Badak', cat: 'hewan', bg: 'from-stone-400 to-slate-700' },
+      { id: 'av52', emoji: '🦛', label: 'Kuda Nil', cat: 'hewan', bg: 'from-purple-300 to-slate-600' },
+      { id: 'av53', emoji: '🐆', label: 'Macan Tutul', cat: 'hewan', bg: 'from-amber-300 to-yellow-700' },
+      { id: 'av54', emoji: '🦍', label: 'Gorila', cat: 'hewan', bg: 'from-slate-600 to-zinc-900' },
+      { id: 'av55', emoji: '🐒', label: 'Monyet', cat: 'hewan', bg: 'from-amber-400 to-orange-700' },
+      { id: 'av56', emoji: '🐧', label: 'Penguin', cat: 'hewan', bg: 'from-sky-300 to-blue-700' },
+      { id: 'av57', emoji: '🦜', label: 'Beo', cat: 'hewan', bg: 'from-emerald-400 to-rose-500' },
+      { id: 'av58', emoji: '🦩', label: 'Flamingo', cat: 'hewan', bg: 'from-pink-400 to-fuchsia-600' },
+      { id: 'av59', emoji: '🦚', label: 'Merak', cat: 'hewan', bg: 'from-teal-400 to-indigo-700' },
+      { id: 'av60', emoji: '🦢', label: 'Angsa', cat: 'hewan', bg: 'from-cyan-200 to-sky-500' },
+      { id: 'av61', emoji: '🦆', label: 'Bebek', cat: 'hewan', bg: 'from-emerald-400 to-teal-700' },
+      { id: 'av62', emoji: '🐳', label: 'Paus', cat: 'hewan', bg: 'from-sky-400 to-blue-700' },
+      { id: 'av63', emoji: '🦈', label: 'Hiu', cat: 'hewan', bg: 'from-cyan-500 to-slate-700' },
+      { id: 'av64', emoji: '🐙', label: 'Gurita', cat: 'hewan', bg: 'from-rose-400 to-purple-600' },
+      { id: 'av65', emoji: '🐢', label: 'Kura-Kura', cat: 'hewan', bg: 'from-lime-400 to-emerald-700' },
+      { id: 'av66', emoji: '🐸', label: 'Katak', cat: 'hewan', bg: 'from-green-400 to-emerald-600' },
+      { id: 'av67', emoji: '🦖', label: 'Dinosaurus', cat: 'hewan', bg: 'from-emerald-500 to-green-800' },
+      { id: 'av68', emoji: '🦄', label: 'Unicorn', cat: 'hewan', bg: 'from-pink-400 to-violet-600' },
+      { id: 'av69', emoji: '🐉', label: 'Naga', cat: 'hewan', bg: 'from-emerald-500 to-amber-600' },
+      { id: 'av70', emoji: '🦔', label: 'Landak', cat: 'hewan', bg: 'from-stone-400 to-amber-800' },
+      { id: 'av71', emoji: '🐿️', label: 'Tupai', cat: 'hewan', bg: 'from-orange-400 to-amber-700' },
+      { id: 'av72', emoji: '🦥', label: 'Kukang', cat: 'hewan', bg: 'from-lime-500 to-stone-700' },
+      { id: 'av73', emoji: '😎', label: 'Keren', cat: 'emotikon', bg: 'from-amber-400 to-blue-600' },
+      { id: 'av74', emoji: '🤓', label: 'Kutu Buku', cat: 'emotikon', bg: 'from-teal-400 to-indigo-600' },
+      { id: 'av75', emoji: '🤩', label: 'Terpukau', cat: 'emotikon', bg: 'from-yellow-400 to-rose-500' },
+      { id: 'av76', emoji: '🥳', label: 'Pesta', cat: 'emotikon', bg: 'from-fuchsia-400 to-amber-500' },
+      { id: 'av77', emoji: '😄', label: 'Ceria', cat: 'emotikon', bg: 'from-yellow-300 to-orange-500' },
+      { id: 'av78', emoji: '😁', label: 'Semangat', cat: 'emotikon', bg: 'from-emerald-400 to-amber-500' },
+      { id: 'av79', emoji: '😊', label: 'Ramah', cat: 'emotikon', bg: 'from-rose-300 to-amber-500' },
+      { id: 'av80', emoji: '😇', label: 'Sholeh', cat: 'emotikon', bg: 'from-sky-300 to-teal-500' },
+      { id: 'av81', emoji: '🧐', label: 'Teliti', cat: 'emotikon', bg: 'from-indigo-400 to-slate-700' },
+      { id: 'av82', emoji: '🤔', label: 'Berpikir', cat: 'emotikon', bg: 'from-amber-300 to-cyan-600' },
+      { id: 'av83', emoji: '😏', label: 'Percaya Diri', cat: 'emotikon', bg: 'from-purple-400 to-indigo-600' },
+      { id: 'av84', emoji: '😜', label: 'Usil', cat: 'emotikon', bg: 'from-pink-400 to-orange-500' },
+      { id: 'av85', emoji: '🤪', label: 'Kocak', cat: 'emotikon', bg: 'from-lime-400 to-fuchsia-600' },
+      { id: 'av86', emoji: '🤠', label: 'Koboi', cat: 'emotikon', bg: 'from-amber-500 to-orange-800' },
+      { id: 'av87', emoji: '🫡', label: 'Siap Grak', cat: 'emotikon', bg: 'from-emerald-500 to-teal-800' },
+      { id: 'av88', emoji: '😤', label: 'Pantang Menyerah', cat: 'emotikon', bg: 'from-orange-500 to-red-600' },
+      { id: 'av89', emoji: '🤯', label: 'Jenius', cat: 'emotikon', bg: 'from-rose-500 to-violet-700' },
+      { id: 'av90', emoji: '😴', label: 'Santai', cat: 'emotikon', bg: 'from-indigo-300 to-blue-600' },
+      { id: 'av91', emoji: '🫠', label: 'Meleleh', cat: 'emotikon', bg: 'from-amber-300 to-rose-500' },
+      { id: 'av92', emoji: '🥶', label: 'Kalem Dingin', cat: 'emotikon', bg: 'from-cyan-400 to-blue-700' },
+      { id: 'av93', emoji: '🤗', label: 'Hangat', cat: 'emotikon', bg: 'from-yellow-400 to-pink-500' },
+      { id: 'av94', emoji: '🤫', label: 'Rahasia', cat: 'emotikon', bg: 'from-violet-400 to-slate-700' },
+      { id: 'av95', emoji: '🫢', label: 'Kaget', cat: 'emotikon', bg: 'from-amber-400 to-pink-500' },
+      { id: 'av96', emoji: '🥹', label: 'Terharu', cat: 'emotikon', bg: 'from-sky-300 to-indigo-500' },
+      { id: 'av97', emoji: '🤖', label: 'Robot', cat: 'emotikon', bg: 'from-slate-400 to-cyan-700' },
+      { id: 'av98', emoji: '👾', label: 'Retro', cat: 'emotikon', bg: 'from-purple-500 to-fuchsia-700' },
+      { id: 'av99', emoji: '👽', label: 'Alien', cat: 'emotikon', bg: 'from-lime-400 to-teal-700' },
+      { id: 'av100', emoji: '😆', label: 'Ngakak', cat: 'emotikon', bg: 'from-yellow-400 to-orange-600' }
+    ];
+
+    const BOT_PROFILES = [
+      { name: 'Ahmad Fauzi', avatar: AVATARS[0], skill: 0.85 },
+      { name: 'Aisyah Nur', avatar: AVATARS[1], skill: 0.88 },
+      { name: 'Zaid Al-Farisi', avatar: AVATARS[2], skill: 0.78 },
+      { name: 'Fatimah Zahra', avatar: AVATARS[10], skill: 0.82 },
+      { name: 'Umar Faruq', avatar: AVATARS[3], skill: 0.72 },
+      { name: 'Salma Khairani', avatar: AVATARS[6], skill: 0.76 },
+      { name: 'Bilal Hakim', avatar: AVATARS[15], skill: 0.65 },
+      { name: 'Hafshah Putri', avatar: AVATARS[11], skill: 0.80 }
+    ];
+
+    const OPTION_STYLES = [
+      { cls: 'ans-red', icon: '▲', label: 'A' },
+      { cls: 'ans-blue', icon: '◆', label: 'B' },
+      { cls: 'ans-amber', icon: '●', label: 'C' },
+      { cls: 'ans-green', icon: '■', label: 'D' }
+    ];
+
+    /* ============================================================================
+     * 3. MESIN SUARA (TONE.JS) — AMAN DENGAN TRY/CATCH
+     * ============================================================================ */
+    const SoundFX = {
+      enabled: true,
+      synth: null,
+      init() {
+        try {
+          if (!this.synth && window.Tone) {
+            this.synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+            }).toDestination();
+            this.synth.volume.value = -8;
+          }
+          if (window.Tone && Tone.context.state !== 'running') {
+            Tone.start().catch(() => {});
+          }
+        } catch (e) {}
+      },
+      play(notes, dur = '16n', spacing = 0.08) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.synth) return;
+          const now = Tone.now();
+          notes.forEach((n, idx) => {
+            this.synth.triggerAttackRelease(n, dur, now + idx * spacing);
+          });
+        } catch (e) {}
+      },
+      join() { this.play(['C5', 'E5', 'G5'], '16n', 0.06); },
+      start() { this.play(['C4', 'E4', 'G4', 'C5'], '8n', 0.09); },
+      click() { this.play(['A4'], '32n', 0.03); },
+      tick() { this.play(['G5'], '32n', 0.02); },
+      correct() { this.play(['C5', 'E5', 'G5', 'C6'], '16n', 0.07); },
+      wrong() { this.play(['E3', 'C3'], '8n', 0.12); },
+      podium() { this.play(['C5', 'E5', 'G5', 'A5', 'G5', 'C6'], '8n', 0.11); }
+    };
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById('sound-icon').textContent = SoundFX.enabled ? '🔊' : '🔇';
+      if (SoundFX.enabled) SoundFX.click();
+    }
+
+    /* ============================================================================
+     * 4. SINKRONISASI REAL-TIME MULTI-PERANGKAT (WEBSOCKET) & MULTI-TAB
+     * ============================================================================ */
+    const CHANNEL_NAME = 'nahwuhoot_live_sync_v1';
+    const STORAGE_ROOM_KEY = 'nahwuhoot_active_room_v1';
+    let bc = null;
+    let wsClient = null;
+    let wsReconnectTimer = null;
+    const wsPendingQueue = [];
+
+    try {
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel(CHANNEL_NAME);
+      }
+    } catch (e) {}
+
+    function getWsUrl() {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${protocol}//${window.location.host}/ws`;
+    }
+
+    function connectRealtimeSocket() {
+      if (wsClient && (wsClient.readyState === WebSocket.OPEN || wsClient.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      try {
+        const ws = new WebSocket(getWsUrl());
+        wsClient = ws;
+
+        ws.onopen = () => {
+          while (wsPendingQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+            const queued = wsPendingQueue.shift();
+            try { ws.send(queued); } catch (e) {}
+          }
+          if (App.role === 'HOST' && App.room.pin) {
+            sendWsMessage('ROOM_SYNC', App.room);
+          } else if (App.role === 'PLAYER' && App.me.enteredPin) {
+            sendWsMessage('ROOM_SUBSCRIBE', { pin: App.me.enteredPin, playerId: App.me.id });
+          }
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg && msg.type === 'ERROR' && msg.payload && msg.payload.message) {
+              showToast(msg.payload.message, 'error');
+              return;
+            }
+            handleIncomingMessage(msg);
+          } catch (e) {}
+        };
+
+        ws.onclose = () => {
+          if (wsClient === ws) wsClient = null;
+          if (!wsReconnectTimer) {
+            wsReconnectTimer = setTimeout(() => {
+              wsReconnectTimer = null;
+              connectRealtimeSocket();
+            }, 1500);
+          }
+        };
+
+        ws.onerror = () => {
+          try { ws.close(); } catch (e) {}
+        };
+      } catch (e) {}
+    }
+
+    function sendWsMessage(type, payload) {
+      const envelope = { type, payload, ts: Date.now() };
+      if (App.adminToken && (type === 'ROOM_SYNC' || type === 'ROOM_CLOSE')) {
+        envelope.token = App.adminToken;
+      }
+      const serialized = JSON.stringify(envelope);
+      if (wsClient && wsClient.readyState === WebSocket.OPEN) {
+        try {
+          wsClient.send(serialized);
+          return true;
+        } catch (e) {}
+      }
+      if (wsPendingQueue.length < 30) {
+        wsPendingQueue.push(serialized);
+      }
+      connectRealtimeSocket();
+      return false;
+    }
+
+    function broadcastEvent(type, payload) {
+      const msg = { type, payload, ts: Date.now() };
+      const sentViaWs = sendWsMessage(type, payload);
+      if (type === 'ROOM_SYNC' && payload && payload.pin && !sentViaWs && App.adminToken) {
+        fetch(`/api/rooms/${encodeURIComponent(payload.pin)}/sync`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${App.adminToken}`
+          },
+          body: JSON.stringify({ room: payload })
+        }).catch(() => {});
+      }
+      if (bc) {
+        try { bc.postMessage(msg); } catch (e) {}
+      }
+      // Simpan snapshot state room untuk tab baru yang bergabung
+      if (type === 'ROOM_SYNC') {
+        try {
+          localStorage.setItem(STORAGE_ROOM_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+    }
+
+    /* ============================================================================
+     * 5. STATE UTAMA APLIKASI
+     * ============================================================================ */
+    const App = {
+      screen: 'LANDING', // LANDING, HOST_LOGIN, HOST_LOBBY, HOST_EDITOR, HOST_QUESTION, HOST_LEADERBOARD, HOST_FINAL, PLAYER_PIN, PLAYER_PROFILE, PLAYER_LOBBY, PLAYER_QUESTION, PLAYER_RESULT, PLAYER_FINAL
+      role: null,        // 'HOST' | 'PLAYER'
+
+      // Sesi Login Dosen / Admin (hanya disimpan di memori JS, diverifikasi server)
+      adminToken: null,
+      adminUsername: '',
+      loginError: '',
+      loginLoading: false,
+      firebase: {
+        connected: false,
+        syncing: false,
+        seeded: false,
+        user: null,
+        error: null,
+        lastSyncedAt: null
+      },
+
+      // State Room (dikelola Host, disinkronkan ke semua Player)
+      room: {
+        pin: '',
+        packId: 'pack1',
+        timePerQuestion: 20,
+        phase: 'LOBBY', // LOBBY, QUESTION, LEADERBOARD, FINAL
+        currentQIndex: 0,
+        questions: [],  // Soal yang sudah disiapkan sesuai tipenya
+        players: [],    // { id, name, avatar, score, lastDelta, streak, correctCount, isBot, currentAnswer, answerTimeLeft }
+        questionStartTime: 0,
+        timeLeft: 20
+      },
+
+      // State Lokal Peserta
+      me: {
+        id: 'p_' + Math.random().toString(36).slice(2, 9),
+        enteredPin: '',
+        name: '',
+        avatar: AVATARS[0],
+        avatarCat: 'all',
+        answeredQIndex: -1,
+        selectedOption: null,
+        arrangeSelection: [] // Indeks kata dari shuffledWords yang dipilih untuk soal menyusun kalimat
+      },
+
+      // State Editor Soal (Dosen / Admin)
+      editor: {
+        formOpen: false,
+        editingIndex: -1, // -1 untuk tambah soal baru, >= 0 untuk edit soal
+        selectedType: 'mcq' // 'mcq' | 'tf' | 'arrange'
+      },
+
+      // Timers
+      timerInterval: null,
+      botTimeouts: []
+    };
+
+    /* ============================================================================
+     * 6. UTILITAS (TOAST, MODAL, SHUFFLE, CLIPBOARD)
+     * ============================================================================ */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 border-slate-700 text-white',
+        success: 'bg-emerald-700 border-emerald-600 text-white',
+        error: 'bg-rose-600 border-rose-500 text-white',
+        warn: 'bg-amber-600 border-amber-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-bold animate-pop flex items-center gap-2 ${colors[type] || colors.info}`;
+      const span = document.createElement('span');
+      span.textContent = message;
+      el.appendChild(span);
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3000);
+    }
+
+    let modalCallback = null;
+    function openModal(title, message, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      modalCallback = onConfirm;
+      document.getElementById('custom-modal').classList.remove('hidden');
+    }
+    function closeModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+      modalCallback = null;
+    }
+    document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+      const cb = modalCallback;
+      closeModal();
+      if (cb) cb();
+    });
+
+    function copyTextToClipboard(text, label = 'Teks') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`${label} berhasil disalin!`, 'success');
+      } catch (e) {
+        showToast(`Gagal menyalin ${label}.`, 'error');
+      }
+    }
+
+    function generatePin() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function getQuestionType(qObj) {
+      if (!qObj) return 'mcq';
+      if (qObj.type === 'tf' || qObj.type === 'arrange') return qObj.type;
+      return 'mcq';
+    }
+
+    function getQuestionTypeMeta(type) {
+      if (type === 'tf') {
+        return { label: 'Benar / Salah', cls: 'bg-amber-50 text-amber-800 border-amber-200', icon: '⚖️' };
+      }
+      if (type === 'arrange') {
+        return { label: 'Menyusun Kalimat', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: '🧩' };
+      }
+      return { label: 'Pilihan Ganda', cls: 'bg-teal-50 text-teal-800 border-teal-200', icon: '📝' };
+    }
+
+    function isAnswerCorrect(qObj, answer) {
+      if (!qObj || answer === null || answer === undefined) return false;
+      const qType = getQuestionType(qObj);
+      if (qType === 'arrange') {
+        const expected = qObj.correctOrder || qObj.words || [];
+        if (!Array.isArray(answer) || answer.length !== expected.length) return false;
+        return answer.every((word, idx) => word === expected[idx]);
+      }
+      return answer === qObj.correct;
+    }
+
+    function getCorrectAnswerDisplay(qObj) {
+      const qType = getQuestionType(qObj);
+      if (qType === 'arrange') {
+        return (qObj.correctOrder || qObj.words || []).join(' ');
+      }
+      return (qObj.options && qObj.options[qObj.correct]) || '-';
+    }
+
+    function prepareQuestions(packId) {
+      const pack = QUIZ_PACKS[packId] || QUIZ_PACKS.pack1;
+      return pack.questions.map((item) => {
+        const qType = getQuestionType(item);
+
+        if (qType === 'arrange') {
+          const correctOrder = [...(item.words || [])];
+          const shuffled = [...correctOrder];
+          if (shuffled.length > 1) {
+            let tries = 0;
+            do {
+              for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+              }
+              tries++;
+            } while (shuffled.every((w, idx) => w === correctOrder[idx]) && tries < 8);
+          }
+          return {
+            type: 'arrange',
+            q: item.q,
+            arabic: item.arabic || 'رَتِّبِ الْكَلِمَاتِ',
+            explanation: item.explanation,
+            words: correctOrder,
+            correctOrder,
+            shuffledWords: shuffled
+          };
+        }
+
+        if (qType === 'tf') {
+          return {
+            type: 'tf',
+            q: item.q,
+            arabic: item.arabic || '',
+            explanation: item.explanation,
+            options: item.options && item.options.length === 2 ? [...item.options] : ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: item.correct === 1 ? 1 : 0
+          };
+        }
+
+        // Default: Pilihan Ganda (mcq) — acak posisi opsi sambil menjaga jawaban benar
+        const indexed = (item.options || []).map((text, idx) => ({
+          text,
+          isCorrect: idx === item.correct
+        }));
+        for (let i = indexed.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+        }
+        return {
+          type: 'mcq',
+          q: item.q,
+          arabic: item.arabic || '',
+          explanation: item.explanation,
+          options: indexed.map(o => o.text),
+          correct: indexed.findIndex(o => o.isCorrect)
+        };
+      });
+    }
+
+    function getSortedPlayers(playersList = App.room.players) {
+      return [...playersList].sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return b.correctCount - a.correctCount;
+      });
+    }
+
+    function clearTimers() {
+      if (App.timerInterval) {
+        clearInterval(App.timerInterval);
+        App.timerInterval = null;
+      }
+      App.botTimeouts.forEach(t => clearTimeout(t));
+      App.botTimeouts = [];
+    }
+
+    function forceKickPlayerToLanding(reasonMessage) {
+      clearTimers();
+      stopConfetti();
+      App.screen = 'LANDING';
+      App.role = null;
+      App.me.enteredPin = '';
+      App.me.answeredQIndex = -1;
+      App.me.selectedOption = null;
+      App.me.arrangeSelection = [];
+      App.room.pin = '';
+      App.room.phase = 'LOBBY';
+      App.room.players = [];
+      render();
+      showToast(reasonMessage || 'Sesi kuis telah diakhiri oleh Pengajar. Anda dikembalikan ke beranda.', 'warn');
+    }
+
+    /* ============================================================================
+     * 7. LISTENER SINKRONISASI ANTAR-PERANGKAT & ANTAR-TAB
+     * ============================================================================ */
+    function handleIncomingMessage(msg) {
+      if (!msg || !msg.type) return;
+
+      // Jika kita adalah HOST, terima permintaan join, keluar, dan jawaban dari Peserta
+      if (App.role === 'HOST') {
+        if (msg.type === 'PLAYER_JOIN' && msg.payload.pin === App.room.pin) {
+          hostAddPlayer(msg.payload.player);
+        } else if (msg.type === 'PLAYER_LEAVE' && msg.payload.pin === App.room.pin) {
+          const prevLen = App.room.players.length;
+          App.room.players = App.room.players.filter(p => p.id !== msg.payload.playerId);
+          if (App.room.players.length !== prevLen) {
+            syncRoomToAll();
+            if (App.screen === 'HOST_LOBBY') render();
+          }
+        } else if (msg.type === 'PLAYER_ANSWER' && msg.payload.pin === App.room.pin) {
+          hostReceiveAnswer(msg.payload.playerId, msg.payload.qIndex, msg.payload.optionIndex);
+        }
+      }
+
+      // Jika kita adalah PLAYER, terima update state room & sinyal tutup room dari Host
+      if (App.role === 'PLAYER') {
+        if ((msg.type === 'ROOM_CLOSED' || msg.type === 'ROOM_CLOSE') && msg.payload && msg.payload.pin === App.me.enteredPin) {
+          forceKickPlayerToLanding(msg.payload.reason || 'Pengajar telah keluar dari permainan.');
+          return;
+        }
+
+        if (msg.type === 'ROOM_SYNC' && msg.payload.pin === App.me.enteredPin) {
+          const prevPhase = App.room.phase;
+          const prevQ = App.room.currentQIndex;
+          const prevCount = Array.isArray(App.room.players) ? App.room.players.length : 0;
+          App.room = msg.payload;
+
+          if (App.screen === 'PLAYER_LOBBY' && App.me.id && Array.isArray(App.room.players)) {
+            const stillInRoom = App.room.players.some(p => p.id === App.me.id);
+            if (!stillInRoom && prevCount > 0) {
+              forceKickPlayerToLanding('Anda dikeluarkan dari lobi oleh Pengajar.');
+              return;
+            }
+          }
+
+          if (App.screen === 'PLAYER_LOBBY' || App.screen === 'PLAYER_QUESTION' || App.screen === 'PLAYER_RESULT' || App.screen === 'PLAYER_FINAL') {
+            syncPlayerScreenWithRoom(prevPhase, prevQ);
+          }
+        }
+      }
+    }
+
+    if (bc) {
+      bc.onmessage = (e) => handleIncomingMessage(e.data);
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_ROOM_KEY && App.role === 'PLAYER') {
+        if (!e.newValue && App.me.enteredPin) {
+          forceKickPlayerToLanding('Pengajar telah keluar dari permainan.');
+          return;
+        }
+        try {
+          const roomData = JSON.parse(e.newValue);
+          handleIncomingMessage({ type: 'ROOM_SYNC', payload: roomData });
+        } catch (err) {}
+      }
+    });
+
+    /* ============================================================================
+     * 8. AUTENTIKASI & LOGIKA HOST (DOSEN / ADMIN) + BOT ENGINE
+     * ============================================================================ */
+    function openHostAuth() {
+      SoundFX.click();
+      if (App.adminToken) {
+        startAsHost();
+        return;
+      }
+      App.loginError = '';
+      App.loginLoading = false;
+      App.screen = 'HOST_LOGIN';
+      render();
+    }
+
+    async function submitAdminLogin(e) {
+      if (e) e.preventDefault();
+      if (App.loginLoading) return;
+
+      const userInput = document.getElementById('admin-username-input');
+      const passInput = document.getElementById('admin-password-input');
+      const username = (userInput ? userInput.value : '').trim();
+      const password = passInput ? passInput.value : '';
+
+      if (!username || !password) {
+        App.loginError = 'Username dan password wajib diisi.';
+        render();
+        return;
+      }
+
+      App.loginLoading = true;
+      App.loginError = '';
+      render();
+
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.ok || !data.token) {
+          App.loginLoading = false;
+          App.loginError = data.error || 'Username atau password salah!';
+          SoundFX.wrong();
+          render();
+          return;
+        }
+
+        App.adminToken = data.token;
+        App.adminUsername = data.username || username;
+        App.loginLoading = false;
+        App.loginError = '';
+        showToast(`Selamat datang, ${App.adminUsername}!`, 'success');
+        startAsHost();
+      } catch (err) {
+        App.loginLoading = false;
+        App.loginError = 'Gagal terhubung ke server autentikasi. Coba lagi.';
+        render();
+      }
+    }
+
+    function adminLogout() {
+      openModal(
+        'Logout Pengajar?',
+        'Sesi login pengajar akan diakhiri dan room kuis yang sedang berjalan (beserta seluruh peserta di dalamnya) akan ditutup.',
+        () => {
+          const oldToken = App.adminToken;
+          if (App.role === 'HOST' && App.room.pin) {
+            closeActiveHostRoom();
+          }
+          if (oldToken) {
+            fetch('/api/admin/logout', {
+              method: 'POST',
+              headers: { 'Authorization': `Bearer ${oldToken}` }
+            }).catch(() => {});
+          }
+          clearTimers();
+          stopConfetti();
+          App.adminToken = null;
+          App.adminUsername = '';
+          App.role = null;
+          App.screen = 'LANDING';
+          render();
+          showToast('Anda telah logout dari Panel Pengajar.', 'info');
+        }
+      );
+    }
+
+    function closeActiveHostRoom() {
+      const activePin = App.room.pin;
+      if (!activePin) return;
+      const closePayload = { pin: activePin, reason: 'Pengajar telah keluar dan menutup sesi kuis.' };
+      sendWsMessage('ROOM_CLOSE', closePayload);
+      if (App.adminToken) {
+        fetch(`/api/rooms/${encodeURIComponent(activePin)}/close`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${App.adminToken}` }
+        }).catch(() => {});
+      }
+      if (bc) {
+        try { bc.postMessage({ type: 'ROOM_CLOSED', payload: closePayload, ts: Date.now() }); } catch (e) {}
+      }
+      try { localStorage.removeItem(STORAGE_ROOM_KEY); } catch (e) {}
+    }
+
+    function startAsHost(packId = 'pack1') {
+      if (!App.adminToken) {
+        openHostAuth();
+        return;
+      }
+      SoundFX.click();
+      clearTimers();
+      App.role = 'HOST';
+      App.room = {
+        pin: generatePin(),
+        packId,
+        timePerQuestion: 20,
+        phase: 'LOBBY',
+        currentQIndex: 0,
+        questions: prepareQuestions(packId),
+        players: [],
+        questionStartTime: 0,
+        timeLeft: 20
+      };
+      App.screen = 'HOST_LOBBY';
+      syncRoomToAll();
+      render();
+    }
+
+    function syncRoomToAll() {
+      broadcastEvent('ROOM_SYNC', App.room);
+    }
+
+    function hostChangePack(packId) {
+      App.room.packId = packId;
+      App.room.questions = prepareQuestions(packId);
+      syncRoomToAll();
+      render();
+    }
+
+    function hostChangeTimer(seconds) {
+      App.room.timePerQuestion = Number(seconds);
+      App.room.timeLeft = Number(seconds);
+      syncRoomToAll();
+      render();
+    }
+
+    function hostAddBots(count = 5) {
+      SoundFX.join();
+      let added = 0;
+      for (let i = 0; i < BOT_PROFILES.length && added < count; i++) {
+        const bp = BOT_PROFILES[i];
+        const exists = App.room.players.some(p => p.name === bp.name);
+        if (!exists) {
+          App.room.players.push({
+            id: 'bot_' + Date.now() + '_' + i,
+            name: bp.name,
+            avatar: bp.avatar,
+            skill: bp.skill,
+            score: 0,
+            lastDelta: 0,
+            lastBasePoints: 0,
+            lastStreakBonus: 0,
+            streak: 0,
+            correctCount: 0,
+            isBot: true,
+            currentAnswer: null,
+            answerTimeLeft: 0
+          });
+          added++;
+        }
+      }
+      if (added > 0) {
+        showToast(`${added} peserta bot simulasi bergabung ke lobi!`, 'success');
+      } else {
+        showToast('Semua bot simulasi sudah berada di lobi.', 'warn');
+      }
+      syncRoomToAll();
+      render();
+    }
+
+    function hostAddPlayer(player) {
+      if (App.room.phase !== 'LOBBY') return;
+      const exists = App.room.players.find(p => p.id === player.id);
+      if (!exists) {
+        App.room.players.push({
+          ...player,
+          score: 0,
+          lastDelta: 0,
+          lastBasePoints: 0,
+          lastStreakBonus: 0,
+          streak: 0,
+          correctCount: 0,
+          isBot: false,
+          currentAnswer: null,
+          answerTimeLeft: 0
+        });
+        SoundFX.join();
+        showToast(`${player.avatar.emoji} ${player.name} baru saja bergabung!`, 'info');
+        syncRoomToAll();
+        render();
+      }
+    }
+
+    function hostKickPlayer(playerId) {
+      App.room.players = App.room.players.filter(p => p.id !== playerId);
+      syncRoomToAll();
+      render();
+    }
+
+    function hostStartGame() {
+      if (App.room.players.length === 0) {
+        showToast('Minimal harus ada 1 peserta di lobi sebelum memulai!', 'warn');
+        return;
+      }
+      // Segarkan daftar soal dari bank soal terbaru
+      App.room.questions = prepareQuestions(App.room.packId);
+      if (App.room.questions.length === 0) {
+        showToast('Paket ini belum memiliki soal! Tambahkan minimal 1 soal terlebih dahulu.', 'error');
+        return;
+      }
+      SoundFX.start();
+      App.room.currentQIndex = 0;
+      // Reset skor jika main ulang
+      App.room.players.forEach(p => {
+        p.score = 0;
+        p.lastDelta = 0;
+        p.lastBasePoints = 0;
+        p.lastStreakBonus = 0;
+        p.streak = 0;
+        p.correctCount = 0;
+        p.currentAnswer = null;
+      });
+      hostLaunchQuestion(0);
+    }
+
+    function hostLaunchQuestion(qIndex) {
+      clearTimers();
+      App.room.phase = 'QUESTION';
+      App.room.currentQIndex = qIndex;
+      App.room.timeLeft = App.room.timePerQuestion;
+      App.room.questionStartTime = Date.now();
+      App.room.players.forEach(p => {
+        p.currentAnswer = null;
+        p.lastDelta = 0;
+        p.lastBasePoints = 0;
+        p.lastStreakBonus = 0;
+        p.answerTimeLeft = 0;
+      });
+
+      App.screen = 'HOST_QUESTION';
+      syncRoomToAll();
+      render();
+
+      // Jadwalkan jawaban bot secara realistis sesuai tipe soal (mcq / tf / arrange)
+      const currentQ = App.room.questions[qIndex];
+      const qType = getQuestionType(currentQ);
+      App.room.players.filter(p => p.isBot).forEach(bot => {
+        const delayMs = Math.floor((1.8 + Math.random() * (App.room.timePerQuestion * 0.65)) * 1000);
+        const t = setTimeout(() => {
+          if (App.room.phase !== 'QUESTION' || App.room.currentQIndex !== qIndex) return;
+          const isCorrect = Math.random() < (bot.skill || 0.72);
+          let botAnswer;
+          if (qType === 'arrange') {
+            botAnswer = isCorrect ? [...currentQ.correctOrder] : [...currentQ.shuffledWords];
+          } else {
+            const optCount = (currentQ.options || []).length || 4;
+            botAnswer = currentQ.correct;
+            if (!isCorrect) {
+              const wrongOpts = Array.from({ length: optCount }, (_, i) => i).filter(x => x !== currentQ.correct);
+              botAnswer = wrongOpts[Math.floor(Math.random() * wrongOpts.length)];
+            }
+          }
+          hostReceiveAnswer(bot.id, qIndex, botAnswer);
+        }, delayMs);
+        App.botTimeouts.push(t);
+      });
+
+      // Jalankan countdown timer real-time
+      App.timerInterval = setInterval(() => {
+        App.room.timeLeft = Math.max(0, App.room.timeLeft - 1);
+        if (App.room.timeLeft <= 5 && App.room.timeLeft > 0) {
+          SoundFX.tick();
+        }
+        updateTimerUI();
+        syncRoomToAll();
+
+        if (App.room.timeLeft <= 0) {
+          hostFinishQuestion();
+        }
+      }, 1000);
+    }
+
+    function hostReceiveAnswer(playerId, qIndex, answerPayload) {
+      if (App.room.phase !== 'QUESTION' || App.room.currentQIndex !== qIndex) return;
+      const player = App.room.players.find(p => p.id === playerId);
+      if (!player || player.currentAnswer !== null) return;
+
+      const currentQ = App.room.questions[qIndex];
+      player.currentAnswer = answerPayload;
+      player.answerTimeLeft = App.room.timeLeft;
+
+      if (isAnswerCorrect(currentQ, answerPayload)) {
+        // Skor berbasis kecepatan (550 - 1000) + bonus streak!
+        const speedRatio = App.room.timeLeft / Math.max(1, App.room.timePerQuestion);
+        const basePoints = Math.round(550 + 450 * speedRatio);
+        player.streak += 1;
+        const streakBonus = player.streak >= 2 ? Math.min(300, (player.streak - 1) * 75) : 0;
+        const earned = basePoints + streakBonus;
+        player.score += earned;
+        player.lastDelta = earned;
+        player.lastBasePoints = basePoints;
+        player.lastStreakBonus = streakBonus;
+        player.correctCount += 1;
+      } else {
+        player.streak = 0;
+        player.lastDelta = 0;
+        player.lastBasePoints = 0;
+        player.lastStreakBonus = 0;
+      }
+
+      syncRoomToAll();
+
+      // Perbarui indikator jumlah yang sudah menjawab & live top-5 tanpa reset seluruh halaman
+      updateLiveAnswerStats();
+
+      // Jika SEMUA peserta sudah menjawab, akhiri soal lebih cepat (jeda 0.9 detik)
+      const allAnswered = App.room.players.every(p => p.currentAnswer !== null);
+      if (allAnswered) {
+        clearTimers();
+        setTimeout(() => {
+          if (App.room.phase === 'QUESTION' && App.room.currentQIndex === qIndex) {
+            hostFinishQuestion();
+          }
+        }, 900);
+      }
+    }
+
+    function hostFinishQuestion() {
+      clearTimers();
+      App.room.phase = 'LEADERBOARD';
+
+      // Reset streak bagi yang tidak sempat menjawab
+      App.room.players.forEach(p => {
+        if (p.currentAnswer === null) {
+          p.streak = 0;
+          p.lastDelta = 0;
+          p.lastBasePoints = 0;
+          p.lastStreakBonus = 0;
+        }
+      });
+
+      App.screen = 'HOST_LEADERBOARD';
+      SoundFX.correct();
+
+      syncRoomToAll();
+      render();
+    }
+
+    function hostNextStep() {
+      SoundFX.click();
+      if (App.room.currentQIndex + 1 < App.room.questions.length) {
+        hostLaunchQuestion(App.room.currentQIndex + 1);
+      } else {
+        hostShowFinalPodium();
+      }
+    }
+
+    function hostShowFinalPodium() {
+      clearTimers();
+      App.room.phase = 'FINAL';
+      App.screen = 'HOST_FINAL';
+      syncRoomToAll();
+      SoundFX.podium();
+      render();
+      launchConfetti();
+    }
+
+    /* ============================================================================
+     * 8B. KELOLA BANK SOAL (TAMBAH, EDIT, HAPUS, RESET)
+     * ============================================================================ */
+    function hostOpenEditor() {
+      SoundFX.click();
+      App.editor.formOpen = false;
+      App.editor.editingIndex = -1;
+      App.editor.selectedType = 'mcq';
+      App.screen = 'HOST_EDITOR';
+      render();
+    }
+
+    function hostCloseEditor() {
+      SoundFX.click();
+      App.editor.formOpen = false;
+      App.editor.editingIndex = -1;
+      App.room.questions = prepareQuestions(App.room.packId);
+      App.screen = 'HOST_LOBBY';
+      syncRoomToAll();
+      render();
+    }
+
+    function editorSelectPack(packId) {
+      SoundFX.click();
+      App.room.packId = packId;
+      App.room.questions = prepareQuestions(packId);
+      App.editor.formOpen = false;
+      App.editor.editingIndex = -1;
+      syncRoomToAll();
+      render();
+    }
+
+    function editorOpenForm(index = -1) {
+      SoundFX.click();
+      const pack = QUIZ_PACKS[App.room.packId];
+      App.editor.formOpen = true;
+      App.editor.editingIndex = index;
+      if (index >= 0 && pack && pack.questions[index]) {
+        App.editor.selectedType = getQuestionType(pack.questions[index]);
+      } else {
+        App.editor.selectedType = 'mcq';
+      }
+      render();
+      const formEl = document.getElementById('question-editor-form');
+      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function editorSetType(newType) {
+      SoundFX.click();
+      App.editor.selectedType = newType;
+      render();
+    }
+
+    function editorCloseForm() {
+      SoundFX.click();
+      App.editor.formOpen = false;
+      App.editor.editingIndex = -1;
+      render();
+    }
+
+    async function editorSaveQuestion(e) {
+      if (e) e.preventDefault();
+      const qType = App.editor.selectedType || 'mcq';
+      const qText = (document.getElementById('ed-q').value || '').trim();
+      const arabicText = (document.getElementById('ed-arabic').value || '').trim();
+      const explanationText = (document.getElementById('ed-explanation').value || '').trim();
+
+      if (!qText) {
+        showToast('Teks pertanyaan wajib diisi!', 'error');
+        return;
+      }
+
+      const pack = QUIZ_PACKS[App.room.packId];
+      const isEditing = App.editor.editingIndex >= 0 && App.editor.editingIndex < pack.questions.length;
+      const existingId = isEditing && pack.questions[App.editor.editingIndex] ? pack.questions[App.editor.editingIndex].id : undefined;
+
+      let newQ;
+      if (qType === 'arrange') {
+        const wordsRaw = (document.getElementById('ed-words').value || '').trim();
+        const words = wordsRaw.includes('|')
+          ? wordsRaw.split('|').map(w => w.trim()).filter(Boolean)
+          : wordsRaw.split(/\s+/).map(w => w.trim()).filter(Boolean);
+        if (words.length < 2) {
+          showToast('Minimal masukkan 2 potongan kata Arab untuk disusun!', 'error');
+          return;
+        }
+        newQ = {
+          id: existingId,
+          type: 'arrange',
+          q: qText,
+          arabic: arabicText || 'رَتِّبِ الْكَلِمَاتِ',
+          words: words.slice(0, 12),
+          explanation: explanationText || 'Pembahasan kaidah belum ditambahkan.'
+        };
+      } else if (qType === 'tf') {
+        const tfRadio = document.querySelector('input[name="ed-tf-correct"]:checked');
+        const correctIdx = tfRadio ? Number(tfRadio.value) : 0;
+        newQ = {
+          id: existingId,
+          type: 'tf',
+          q: qText,
+          arabic: arabicText || 'صَحِيحٌ أَمْ خَطَأٌ',
+          options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+          correct: correctIdx === 1 ? 1 : 0,
+          explanation: explanationText || 'Pembahasan kaidah belum ditambahkan.'
+        };
+      } else {
+        const opt0 = (document.getElementById('ed-opt-0').value || '').trim();
+        const opt1 = (document.getElementById('ed-opt-1').value || '').trim();
+        const opt2 = (document.getElementById('ed-opt-2').value || '').trim();
+        const opt3 = (document.getElementById('ed-opt-3').value || '').trim();
+        const correctRadio = document.querySelector('input[name="ed-correct"]:checked');
+        const correctIdx = correctRadio ? Number(correctRadio.value) : 0;
+
+        if (!opt0 || !opt1 || !opt2 || !opt3) {
+          showToast('Keempat pilihan jawaban (A, B, C, D) wajib diisi!', 'error');
+          return;
+        }
+
+        newQ = {
+          id: existingId,
+          type: 'mcq',
+          q: qText,
+          arabic: arabicText || 'سُؤَالٌ',
+          options: [opt0, opt1, opt2, opt3],
+          correct: correctIdx,
+          explanation: explanationText || 'Pembahasan kaidah belum ditambahkan.'
+        };
+      }
+
+      const targetIndex = isEditing ? App.editor.editingIndex : pack.questions.length;
+      if (isEditing) {
+        pack.questions[targetIndex] = newQ;
+      } else {
+        pack.questions.push(newQ);
+      }
+
+      savePacksToStorage();
+      App.room.questions = prepareQuestions(App.room.packId);
+      App.editor.formOpen = false;
+      App.editor.editingIndex = -1;
+      syncRoomToAll();
+      SoundFX.correct();
+      render();
+
+      const fb = window.NahwuFirebase;
+      if (fb && App.firebase && App.firebase.connected) {
+        try {
+          const savedId = await fb.saveQuestion(pack, newQ, targetIndex, pack.questions.length);
+          newQ.id = savedId;
+          savePacksToStorage();
+          showToast(isEditing ? `Soal #${targetIndex + 1} diperbarui di Firebase!` : 'Soal baru tersimpan ke Firebase!', 'success');
+        } catch (err) {
+          showToast('Tersimpan lokal, namun gagal sinkron ke Firebase.', 'error');
+        }
+      } else {
+        showToast(isEditing ? `Soal #${targetIndex + 1} diperbarui (lokal). Hubungkan Firebase agar tersimpan di cloud.` : 'Soal baru ditambahkan (lokal). Hubungkan Firebase agar tersimpan di cloud.', 'success');
+      }
+    }
+
+    function editorDeleteQuestion(index) {
+      const pack = QUIZ_PACKS[App.room.packId];
+      if (!pack || !pack.questions[index]) return;
+      const targetQuestion = pack.questions[index];
+
+      openModal(
+        `Hapus Soal #${index + 1}?`,
+        `Apakah Anda yakin ingin menghapus soal "${targetQuestion.q}" dari ${pack.title}?`,
+        async () => {
+          pack.questions.splice(index, 1);
+          savePacksToStorage();
+          App.room.questions = prepareQuestions(App.room.packId);
+          if (App.editor.editingIndex === index) {
+            App.editor.formOpen = false;
+            App.editor.editingIndex = -1;
+          }
+          syncRoomToAll();
+          render();
+
+          const fb = window.NahwuFirebase;
+          if (fb && App.firebase && App.firebase.connected && targetQuestion.id) {
+            try {
+              await fb.deleteQuestion(pack, targetQuestion.id, pack.questions.length);
+              showToast('Soal berhasil dihapus dari Firebase.', 'info');
+            } catch (err) {
+              showToast('Soal dihapus lokal, namun gagal menghapus dari Firebase.', 'error');
+            }
+          } else {
+            showToast('Soal berhasil dihapus.', 'info');
+          }
+        }
+      );
+    }
+
+    function editorResetPack() {
+      const packId = App.room.packId;
+      openModal(
+        'Reset ke Soal Bawaan Silabus?',
+        'Semua perubahan, penambahan, dan penghapusan soal pada paket ini akan dikembalikan ke daftar soal asli silabus.',
+        async () => {
+          try {
+            const defaults = JSON.parse(DEFAULT_QUIZ_PACKS_JSON);
+            if (defaults[packId]) {
+              QUIZ_PACKS[packId].questions = defaults[packId].questions;
+              savePacksToStorage();
+              App.room.questions = prepareQuestions(packId);
+              App.editor.formOpen = false;
+              App.editor.editingIndex = -1;
+              syncRoomToAll();
+              render();
+
+              const fb = window.NahwuFirebase;
+              if (fb && App.firebase && App.firebase.connected) {
+                try {
+                  await fb.resetPackToDefault(QUIZ_PACKS[packId], defaults[packId].questions);
+                  showToast('Paket soal di Firebase dikembalikan ke bawaan silabus!', 'success');
+                } catch (err) {
+                  showToast('Reset lokal berhasil, namun gagal menyinkronkan ke Firebase.', 'error');
+                }
+              } else {
+                showToast('Paket soal dikembalikan ke bawaan silabus!', 'success');
+              }
+            }
+          } catch (e) {}
+        }
+      );
+    }
+
+    /* ============================================================================
+     * 9. LOGIKA PESERTA (MAHASISWA)
+     * ============================================================================ */
+    function startAsPlayer() {
+      SoundFX.click();
+      clearTimers();
+      App.role = 'PLAYER';
+      App.me.enteredPin = '';
+      App.me.name = '';
+      App.me.answeredQIndex = -1;
+      App.me.selectedOption = null;
+      App.screen = 'PLAYER_PIN';
+      render();
+    }
+
+    async function playerSubmitPin(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('pin-input');
+      const pinVal = (input ? input.value : '').trim();
+
+      if (!/^\d{6}$/.test(pinVal)) {
+        showToast('Masukkan 6 digit angka PIN Game yang valid!', 'error');
+        return;
+      }
+
+      // Cek Room Aktif di Server (lintas perangkat) terlebih dahulu
+      let foundRoom = null;
+      try {
+        const res = await fetch(`/api/rooms/${encodeURIComponent(pinVal)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && data.room) {
+            foundRoom = data.room;
+          }
+        }
+      } catch (err) {}
+
+      // Fallback ke localStorage jika perangkat sama / offline
+      if (!foundRoom) {
+        try {
+          const raw = localStorage.getItem(STORAGE_ROOM_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.pin === pinVal) {
+              foundRoom = parsed;
+            }
+          }
+        } catch (err) {}
+      }
+
+      if (!foundRoom) {
+        showToast('PIN tidak ditemukan! Pastikan Dosen sudah membuat room dan PIN yang dimasukkan benar.', 'error');
+        return;
+      }
+      if (foundRoom.phase !== 'LOBBY') {
+        showToast('Game dengan PIN tersebut sudah dimulai atau selesai.', 'warn');
+        return;
+      }
+
+      SoundFX.join();
+      App.room = foundRoom;
+      App.me.enteredPin = pinVal;
+      sendWsMessage('ROOM_SUBSCRIBE', { pin: pinVal, playerId: App.me.id });
+      App.screen = 'PLAYER_PROFILE';
+      render();
+    }
+
+    function renderAvatarGridItemsHTML(catId) {
+      const list = catId === 'all' ? AVATARS : AVATARS.filter(a => a.cat === catId);
+      return list.map(av => {
+        const isSel = av.id === App.me.avatar.id;
+        return `
+          <button type="button" data-avid="${av.id}" onclick="playerSelectAvatar('${av.id}')"
+            class="avatar-choice min-h-[50px] aspect-square rounded-2xl bg-slate-100 hover:bg-slate-200 flex flex-col items-center justify-center transition ${isSel ? 'ring-4 ring-amber-400 scale-105 bg-amber-50' : ''}"
+            title="${escapeHtml(av.label)}">
+            <span class="text-2xl leading-none">${av.emoji}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function playerFilterAvatarCat(catId) {
+      SoundFX.click();
+      App.me.avatarCat = catId;
+      document.querySelectorAll('.avatar-cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === catId;
+        btn.className = `avatar-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 ${active ? 'bg-teal-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      });
+      const grid = document.getElementById('avatar-picker-grid');
+      if (grid) {
+        grid.innerHTML = renderAvatarGridItemsHTML(catId);
+      }
+    }
+
+    function playerRandomAvatar() {
+      const pool = App.me.avatarCat === 'all' ? AVATARS : AVATARS.filter(a => a.cat === App.me.avatarCat);
+      const candidates = pool.filter(a => a.id !== App.me.avatar.id);
+      const pick = (candidates.length > 0 ? candidates : AVATARS)[Math.floor(Math.random() * (candidates.length > 0 ? candidates.length : AVATARS.length))];
+      if (pick) {
+        playerSelectAvatar(pick.id);
+      }
+    }
+
+    function playerSelectAvatar(avId) {
+      SoundFX.click();
+      const found = AVATARS.find(a => a.id === avId);
+      if (found) {
+        App.me.avatar = found;
+        // Update highlight avatar secara langsung tanpa mereset input nama
+        document.querySelectorAll('.avatar-choice').forEach(el => {
+          const isSel = el.dataset.avid === avId;
+          el.classList.toggle('ring-4', isSel);
+          el.classList.toggle('ring-amber-400', isSel);
+          el.classList.toggle('scale-105', isSel);
+          el.classList.toggle('bg-amber-50', isSel);
+        });
+        const preview = document.getElementById('selected-avatar-preview');
+        if (preview) {
+          preview.innerHTML = `<span class="text-3xl sm:text-4xl">${found.emoji}</span>`;
+          preview.className = `w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${found.bg} flex items-center justify-center shadow-md border-2 border-white shrink-0`;
+        }
+        const labelEl = document.getElementById('selected-avatar-label');
+        if (labelEl) {
+          labelEl.textContent = found.label;
+        }
+      }
+    }
+
+    function playerSubmitProfile(e) {
+      if (e) e.preventDefault();
+      const nameInput = document.getElementById('username-input');
+      const username = (nameInput ? nameInput.value : '').trim();
+
+      if (username.length < 2) {
+        showToast('Username minimal 2 karakter!', 'error');
+        return;
+      }
+      if (username.length > 20) {
+        showToast('Username maksimal 20 karakter!', 'error');
+        return;
+      }
+
+      App.me.name = username;
+      const myPlayerPayload = {
+        id: App.me.id,
+        name: App.me.name,
+        avatar: App.me.avatar
+      };
+
+      if (!App.room.players.some(p => p.id === App.me.id)) {
+        App.room.players.push({
+          ...myPlayerPayload,
+          score: 0,
+          lastDelta: 0,
+          lastBasePoints: 0,
+          lastStreakBonus: 0,
+          streak: 0,
+          correctCount: 0,
+          isBot: false,
+          currentAnswer: null,
+          answerTimeLeft: 0
+        });
+      }
+      broadcastEvent('PLAYER_JOIN', {
+        pin: App.me.enteredPin,
+        player: myPlayerPayload
+      });
+
+      SoundFX.join();
+      App.screen = 'PLAYER_LOBBY';
+      render();
+    }
+
+    function playerSubmitAnswer(answerPayload) {
+      if (App.room.phase !== 'QUESTION') return;
+      if (App.me.answeredQIndex === App.room.currentQIndex) return;
+
+      SoundFX.click();
+      App.me.answeredQIndex = App.room.currentQIndex;
+      App.me.selectedOption = answerPayload;
+
+      broadcastEvent('PLAYER_ANSWER', {
+        pin: App.me.enteredPin,
+        playerId: App.me.id,
+        qIndex: App.room.currentQIndex,
+        optionIndex: answerPayload
+      });
+      render();
+    }
+
+    function playerArrangePick(wordIdx) {
+      if (App.room.phase !== 'QUESTION' || App.me.answeredQIndex === App.room.currentQIndex) return;
+      if (App.me.arrangeSelection.includes(wordIdx)) return;
+      SoundFX.click();
+      App.me.arrangeSelection.push(wordIdx);
+      render();
+    }
+
+    function playerArrangeRemove(posIdx) {
+      if (App.room.phase !== 'QUESTION' || App.me.answeredQIndex === App.room.currentQIndex) return;
+      SoundFX.click();
+      App.me.arrangeSelection.splice(posIdx, 1);
+      render();
+    }
+
+    function playerArrangeReset() {
+      if (App.room.phase !== 'QUESTION' || App.me.answeredQIndex === App.room.currentQIndex) return;
+      SoundFX.click();
+      App.me.arrangeSelection = [];
+      render();
+    }
+
+    function playerSubmitArrange() {
+      const qObj = App.room.questions[App.room.currentQIndex];
+      if (!qObj || getQuestionType(qObj) !== 'arrange') return;
+      const totalWords = (qObj.shuffledWords || []).length;
+      if (App.me.arrangeSelection.length < totalWords) {
+        showToast('Susun semua potongan kata terlebih dahulu!', 'warn');
+        return;
+      }
+      const arrangedWords = App.me.arrangeSelection.map(idx => qObj.shuffledWords[idx]);
+      playerSubmitAnswer(arrangedWords);
+    }
+
+    function syncPlayerScreenWithRoom(prevPhase, prevQ) {
+      if (App.room.phase === 'LOBBY') {
+        App.screen = 'PLAYER_LOBBY';
+        render();
+      } else if (App.room.phase === 'QUESTION') {
+        if (prevPhase !== 'QUESTION' || prevQ !== App.room.currentQIndex) {
+          App.me.answeredQIndex = -1;
+          App.me.selectedOption = null;
+          App.me.arrangeSelection = [];
+          SoundFX.start();
+          App.screen = 'PLAYER_QUESTION';
+          render();
+        } else {
+          updateTimerUI();
+        }
+      } else if (App.room.phase === 'LEADERBOARD') {
+        if (prevPhase !== 'LEADERBOARD') {
+          const meObj = App.room.players.find(p => p.id === App.me.id);
+          if (meObj && meObj.lastDelta > 0) SoundFX.correct();
+          else SoundFX.wrong();
+          App.screen = 'PLAYER_RESULT';
+          render();
+        }
+      } else if (App.room.phase === 'FINAL') {
+        if (prevPhase !== 'FINAL') {
+          SoundFX.podium();
+          App.screen = 'PLAYER_FINAL';
+          render();
+          launchConfetti();
+        }
+      }
+    }
+
+    function confirmGoHome() {
+      if (App.screen === 'LANDING') return;
+      if (App.screen === 'HOST_LOGIN') {
+        App.screen = 'LANDING';
+        App.loginError = '';
+        render();
+        return;
+      }
+
+      const isHostRoom = App.role === 'HOST';
+      openModal(
+        isHostRoom ? 'Akhiri Room & Keluar?' : 'Kembali ke Beranda?',
+        isHostRoom
+          ? 'Sesi permainan akan ditutup dan seluruh mahasiswa/peserta di dalam room ini juga akan otomatis dikeluarkan dari game. Lanjutkan?'
+          : 'Sesi permainan saat ini akan ditutup. Apakah Anda yakin ingin keluar ke halaman utama?',
+        () => {
+          if (isHostRoom && App.room.pin) {
+            closeActiveHostRoom();
+          } else if (App.role === 'PLAYER' && App.me.enteredPin && App.me.id) {
+            broadcastEvent('PLAYER_LEAVE', {
+              pin: App.me.enteredPin,
+              playerId: App.me.id
+            });
+          }
+          clearTimers();
+          stopConfetti();
+          App.screen = 'LANDING';
+          App.role = null;
+          App.me.enteredPin = '';
+          App.me.arrangeSelection = [];
+          render();
+        }
+      );
+    }
+
+    /* ============================================================================
+     * 10. UPDATE PARSIAL REAL-TIME (TIMER & LIVE TOP-5 SAAT SOAL BERLANGSUNG)
+     * ============================================================================ */
+    function updateTimerUI() {
+      const timerEl = document.getElementById('live-timer-text');
+      const barEl = document.getElementById('live-timer-bar');
+      if (timerEl) {
+        timerEl.textContent = App.room.timeLeft;
+        if (App.room.timeLeft <= 5) {
+          timerEl.classList.add('text-rose-600', 'scale-110');
+          timerEl.classList.remove('text-teal-800');
+        } else {
+          timerEl.classList.remove('text-rose-600', 'scale-110');
+          timerEl.classList.add('text-teal-800');
+        }
+      }
+      if (barEl) {
+        const pct = Math.max(0, (App.room.timeLeft / Math.max(1, App.room.timePerQuestion)) * 100);
+        barEl.style.width = pct + '%';
+      }
+    }
+
+    function updateLiveAnswerStats() {
+      const answeredCount = App.room.players.filter(p => p.currentAnswer !== null).length;
+      const totalCount = App.room.players.length;
+      const countEl = document.getElementById('live-answered-count');
+      if (countEl) {
+        countEl.textContent = `${answeredCount} / ${totalCount} Menjawab`;
+      }
+
+      // Perbarui Live Top-5 Sidebar secara real-time saat skor bertambah
+      const liveTopEl = document.getElementById('live-top5-sidebar');
+      if (liveTopEl) {
+        liveTopEl.innerHTML = renderMiniTop5HTML();
+      }
+    }
+
+    /* ============================================================================
+     * 11. KOMPONEN RENDER REUSABLE (TOP-5 LIVE, PODIUM 3 TERATAS, FULL LEADERBOARD)
+     * ============================================================================ */
+    function renderMiniTop5HTML() {
+      const top5 = getSortedPlayers().slice(0, 5);
+      if (top5.length === 0) return '<p class="text-xs text-slate-400">Belum ada peserta.</p>';
+      return top5.map((p, idx) => {
+        const isMe = p.id === App.me.id;
+        const medals = ['🥇', '🥈', '🥉', '4', '5'];
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl ${isMe ? 'bg-teal-50 border border-teal-400' : 'bg-slate-50 border border-slate-200/80'} transition-all">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 text-center font-black text-xs ${idx < 3 ? 'text-base' : 'text-slate-500'}">${medals[idx]}</span>
+              <span class="w-7 h-7 rounded-lg bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-sm shrink-0">${p.avatar.emoji}</span>
+              <span class="text-xs font-bold truncate text-slate-800">${escapeHtml(p.name)}${isMe ? ' (Anda)' : ''}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-xs font-black text-teal-700">${p.score.toLocaleString('id-ID')}</span>
+              ${p.currentAnswer !== null ? '<span class="ml-1 text-[10px] text-emerald-600 font-bold">✓</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTop5LeaderboardCard() {
+      const sortedAll = getSortedPlayers();
+      const top5 = sortedAll.slice(0, 5);
+      const maxScore = Math.max(1000, top5[0] ? top5[0].score : 1000);
+      const medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+
+      const myIndex = sortedAll.findIndex(p => p.id === App.me.id);
+      const myOutOfTop5 = App.role === 'PLAYER' && myIndex >= 5 ? sortedAll[myIndex] : null;
+      const playerAboveMe = myIndex > 0 ? sortedAll[myIndex - 1] : null;
+
+      return `
+        <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">🏆</span>
+              <div>
+                <h3 class="text-lg sm:text-xl font-black text-slate-900">Live Leaderboard — 5 Teratas</h3>
+                <p class="text-xs text-slate-500 font-medium">Peringkat diperbarui real-time setelah soal #${App.room.currentQIndex + 1}</p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold flex items-center gap-1.5 shrink-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> LIVE
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            ${top5.map((p, idx) => {
+              const isMe = p.id === App.me.id;
+              const barPct = Math.max(8, Math.round((p.score / maxScore) * 100));
+              const hasBreakdown = p.lastDelta > 0 && typeof p.lastBasePoints === 'number' && p.lastBasePoints > 0;
+              return `
+                <div class="relative overflow-hidden rounded-2xl p-3 sm:p-3.5 border ${isMe ? 'border-teal-500 bg-teal-50/70' : 'border-slate-200 bg-slate-50/70'} animate-pop" style="animation-delay: ${idx * 70}ms">
+                  <div class="absolute inset-y-0 left-0 ${idx === 0 ? 'bg-amber-400/15' : 'bg-teal-500/10'} transition-all duration-700" style="width: ${barPct}%"></div>
+                  <div class="relative flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-9 h-9 rounded-xl ${idx === 0 ? 'bg-amber-400 text-amber-950' : idx === 1 ? 'bg-slate-200 text-slate-800' : idx === 2 ? 'bg-orange-200 text-orange-900' : 'bg-slate-200/80 text-slate-600'} font-black flex items-center justify-center text-sm shrink-0">
+                        ${medals[idx]}
+                      </div>
+                      <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-xl shadow-sm shrink-0">
+                        ${p.avatar.emoji}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-extrabold text-sm sm:text-base text-slate-900 truncate flex items-center gap-1.5">
+                          ${escapeHtml(p.name)}
+                          ${isMe ? '<span class="px-2 py-0.5 text-[10px] rounded-full bg-teal-700 text-white font-black">ANDA</span>' : ''}
+                        </p>
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 font-medium">
+                          <span>Benar: ${p.correctCount}/${App.room.currentQIndex + 1}</span>
+                          ${p.streak >= 2 ? `<span class="text-amber-600 font-bold">🔥 Streak ${p.streak}</span>` : ''}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="text-right shrink-0 tabular-nums">
+                      <p class="text-lg sm:text-xl font-black text-slate-900">${p.score.toLocaleString('id-ID')}</p>
+                      ${p.lastDelta > 0
+                        ? `<p class="text-xs font-extrabold text-emerald-600">+${p.lastDelta} pts${hasBreakdown && p.lastStreakBonus > 0 ? ` <span class="text-[10px] text-amber-600 font-bold">(+${p.lastStreakBonus} 🔥)</span>` : ''}</p>`
+                        : `<p class="text-xs font-bold text-slate-400">+0 pts</p>`}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          ${myOutOfTop5 ? `
+            <div class="rounded-2xl p-3 sm:p-3.5 border-2 border-teal-400 bg-teal-50/80 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-teal-700 text-white font-black flex items-center justify-center text-xs shrink-0">#${myIndex + 1}</span>
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${myOutOfTop5.avatar.bg} flex items-center justify-center text-lg shrink-0">${myOutOfTop5.avatar.emoji}</span>
+                <div class="min-w-0">
+                  <p class="font-extrabold text-xs sm:text-sm text-teal-950 truncate">Posisi Anda: #${myIndex + 1} dari ${sortedAll.length}</p>
+                  <p class="text-[11px] text-teal-700 font-semibold truncate">
+                    ${playerAboveMe ? `Selisih ${Math.max(1, playerAboveMe.score - myOutOfTop5.score).toLocaleString('id-ID')} pts ke #${myIndex}` : `Benar ${myOutOfTop5.correctCount}/${App.room.currentQIndex + 1}`}
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0 tabular-nums">
+                <p class="text-base font-black text-teal-950">${myOutOfTop5.score.toLocaleString('id-ID')}</p>
+                <p class="text-[11px] font-extrabold ${myOutOfTop5.lastDelta > 0 ? 'text-emerald-600' : 'text-slate-400'}">+${myOutOfTop5.lastDelta} pts</p>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Penjelasan Sistem Poin & Penentu Peringkat -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] sm:text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-3">
+            <div class="flex items-center gap-1.5">
+              <span>⚡</span>
+              <span><strong>Kecepatan:</strong> 550–1.000 pts</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span>🔥</span>
+              <span><strong>Streak:</strong> +75 s/d +300 pts</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span>🏅</span>
+              <span><strong>Seri:</strong> Jumlah benar terbanyak</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFinalPodiumAndAllHTML(isHostView) {
+      const sorted = getSortedPlayers();
+      const first = sorted[0] || null;
+      const second = sorted[1] || null;
+      const third = sorted[2] || null;
+      const totalQ = App.room.questions.length;
+
+      const podiumCol = (player, rank, heightCls, colorCls, textCls, medal, animCls) => {
+        if (!player) {
+          return `<div class="flex-1 flex flex-col items-center justify-end opacity-30"><div class="w-full ${heightCls} rounded-t-3xl bg-slate-200"></div></div>`;
+        }
+        const isMe = player.id === App.me.id;
+        return `
+          <div class="flex-1 flex flex-col items-center justify-end ${animCls} max-w-[190px]">
+            ${rank === 1 ? '<div class="text-4xl sm:text-5xl mb-1 animate-float">👑</div>' : ''}
+            <div class="relative mb-2">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${player.avatar.bg} flex items-center justify-center text-3xl sm:text-4xl shadow-lg border-4 ${rank === 1 ? 'border-amber-400' : rank === 2 ? 'border-slate-300' : 'border-orange-300'}">
+                ${player.avatar.emoji}
+              </div>
+              <span class="absolute -bottom-2 -right-2 text-xl sm:text-2xl">${medal}</span>
+            </div>
+            <p class="font-black text-xs sm:text-base text-center truncate max-w-full px-1 ${isMe ? 'text-teal-700' : 'text-slate-900'}">
+              ${escapeHtml(player.name)}
+            </p>
+            <p class="text-xs sm:text-sm font-extrabold text-slate-500 mb-2">
+              ${player.score.toLocaleString('id-ID')} pts
+            </p>
+            <div class="w-full ${heightCls} ${colorCls} rounded-t-3xl flex flex-col items-center justify-start pt-4 shadow-md border-t-4 border-white/50">
+              <span class="text-3xl sm:text-5xl font-black ${textCls}">${rank}</span>
+              <span class="text-[10px] sm:text-xs font-bold ${textCls} opacity-85 mt-1">${player.correctCount}/${totalQ} benar</span>
+            </div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="w-full max-w-5xl mx-auto space-y-8 pb-16">
+          <!-- Header Podium -->
+          <div class="text-center space-y-2 animate-pop">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-widest">
+              Hasil Akhir • ${QUIZ_PACKS[App.room.packId].title}
+            </span>
+            <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+              🏆 Podium Juara <span class="text-teal-700">NahwuHoot!</span>
+            </h2>
+            <p class="text-sm text-slate-600">Selamat kepada 3 peserta terbaik dan seluruh santri/mahasiswa yang berpartisipasi!</p>
+          </div>
+
+          <!-- PODIUM 3 TERATAS -->
+          <div class="glass-card rounded-3xl px-3 sm:px-8 pt-8 pb-0 overflow-hidden bg-gradient-to-b from-white to-slate-50">
+            <div class="flex items-end justify-center gap-2 sm:gap-5 min-h-[290px] sm:min-h-[340px]">
+              ${podiumCol(second, 2, 'h-32 sm:h-40', 'bg-gradient-to-b from-slate-200 to-slate-300', 'text-slate-800', '🥈', 'podium-2')}
+              ${podiumCol(first, 1, 'h-44 sm:h-56', 'bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500', 'text-amber-950', '🥇', 'podium-1')}
+              ${podiumCol(third, 3, 'h-24 sm:h-32', 'bg-gradient-to-b from-orange-300 to-amber-600', 'text-white', '🥉', 'podium-3')}
+            </div>
+          </div>
+
+          <!-- PERINGKAT LENGKAP SEMUA PESERTA -->
+          <div class="glass-card rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+                  📊 Peringkat Lengkap Semua Peserta (${sorted.length})
+                </h3>
+                <p class="text-xs text-slate-500">Menampilkan seluruh peserta dari peringkat pertama hingga terakhir</p>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button onclick="copyFinalReport()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                  📋 Salin Rekap Nilai
+                </button>
+                ${isHostView ? `
+                  <button onclick="hostStartGame()" class="btn-3d px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black shadow-[0_4px_0_#115e59]">
+                    🔄 Main Lagi
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] sm:text-xs uppercase tracking-wider text-slate-500">
+                    <th class="py-2.5 px-2 sm:px-3">Rank</th>
+                    <th class="py-2.5 px-2 sm:px-3">Peserta</th>
+                    <th class="py-2.5 px-2 sm:px-3 text-center">Benar</th>
+                    <th class="py-2.5 px-2 sm:px-3 text-center hidden sm:table-cell">Akurasi</th>
+                    <th class="py-2.5 px-2 sm:px-3 text-right">Skor</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm tabular-nums">
+                  ${sorted.map((p, idx) => {
+                    const isMe = p.id === App.me.id;
+                    const acc = Math.round((p.correctCount / Math.max(1, totalQ)) * 100);
+                    const rankBadge = idx === 0 ? '🥇 1' : idx === 1 ? '🥈 2' : idx === 2 ? '🥉 3' : `#${idx + 1}`;
+                    return `
+                      <tr class="${isMe ? 'bg-teal-50/80' : 'hover:bg-slate-50'} transition">
+                        <td class="py-2.5 px-2 sm:px-3 font-black whitespace-nowrap ${idx < 3 ? 'text-sm sm:text-base text-amber-600' : 'text-slate-500'}">${rankBadge}</td>
+                        <td class="py-2.5 px-2 sm:px-3">
+                          <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-base sm:text-lg shrink-0">${p.avatar.emoji}</span>
+                            <span class="font-bold text-slate-900 truncate max-w-[125px] sm:max-w-none">${escapeHtml(p.name)} ${isMe ? '<span class="ml-1 px-1.5 py-0.5 rounded-md bg-teal-700 text-white text-[9px] font-black">ANDA</span>' : ''}</span>
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2 sm:px-3 text-center font-bold text-slate-700 whitespace-nowrap">${p.correctCount}/${totalQ}</td>
+                        <td class="py-2.5 px-2 sm:px-3 text-center hidden sm:table-cell">
+                          <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${acc >= 75 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : acc >= 50 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                            ${acc}%
+                          </span>
+                        </td>
+                        <td class="py-2.5 px-2 sm:px-3 text-right font-black text-sm sm:text-base text-teal-800 whitespace-nowrap">${p.score.toLocaleString('id-ID')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyFinalReport() {
+      const sorted = getSortedPlayers();
+      const totalQ = App.room.questions.length;
+      const pack = QUIZ_PACKS[App.room.packId];
+      let text = `REKAP HASIL NAHWUHOOT! — ${pack.title}\nPIN: ${App.room.pin}\n====================================\n`;
+      sorted.forEach((p, idx) => {
+        const acc = Math.round((p.correctCount / Math.max(1, totalQ)) * 100);
+        text += `${idx + 1}. ${p.name} — ${p.score} pts (${p.correctCount}/${totalQ} benar, ${acc}%)\n`;
+      });
+      copyTextToClipboard(text, 'Rekap nilai');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ============================================================================
+     * 12. RENDER LAYAR UTAMA (STATE MACHINE UI)
+     * ============================================================================ */
+    function render() {
+      const root = document.getElementById('app-root');
+      const roleBadge = document.getElementById('role-badge');
+      const homeBtn = document.getElementById('home-btn');
+
+      if (App.screen === 'LANDING') {
+        roleBadge.classList.add('hidden');
+        homeBtn.classList.add('hidden');
+      } else if (App.screen === 'HOST_LOGIN') {
+        homeBtn.classList.remove('hidden');
+        roleBadge.classList.remove('hidden');
+        roleBadge.textContent = 'Login Pengajar';
+      } else {
+        homeBtn.classList.remove('hidden');
+        roleBadge.classList.remove('hidden');
+        roleBadge.textContent = App.role === 'HOST'
+          ? `Pengajar · PIN ${App.room.pin}`
+          : App.me.name
+            ? `${App.me.avatar.emoji} ${App.me.name}`
+            : `Peserta`;
+      }
+
+      switch (App.screen) {
+        case 'LANDING':
+          root.innerHTML = renderLanding();
+          break;
+        case 'HOST_LOGIN':
+          root.innerHTML = renderHostLogin();
+          break;
+        case 'HOST_LOBBY':
+          root.innerHTML = renderHostLobby();
+          break;
+        case 'HOST_EDITOR':
+          root.innerHTML = renderHostEditor();
+          break;
+        case 'HOST_QUESTION':
+          root.innerHTML = renderHostQuestion();
+          break;
+        case 'HOST_LEADERBOARD':
+          root.innerHTML = renderHostLeaderboard();
+          break;
+        case 'HOST_FINAL':
+          root.innerHTML = renderFinalPodiumAndAllHTML(true);
+          break;
+        case 'PLAYER_PIN':
+          root.innerHTML = renderPlayerPin();
+          break;
+        case 'PLAYER_PROFILE':
+          root.innerHTML = renderPlayerProfile();
+          break;
+        case 'PLAYER_LOBBY':
+          root.innerHTML = renderPlayerLobby();
+          break;
+        case 'PLAYER_QUESTION':
+          root.innerHTML = renderPlayerQuestion();
+          break;
+        case 'PLAYER_RESULT':
+          root.innerHTML = renderPlayerResult();
+          break;
+        case 'PLAYER_FINAL':
+          root.innerHTML = renderFinalPodiumAndAllHTML(false);
+          break;
+      }
+    }
+
+    /* ---------- LAYAR 0: LANDING (ADAPTIF HP & DESKTOP) ---------- */
+    function renderLanding() {
+      return `
+        <div class="w-full max-w-4xl mx-auto space-y-5 sm:space-y-8 animate-pop py-2 sm:py-0">
+          <div class="text-center space-y-2 sm:space-y-3">
+            <p class="text-xs sm:text-sm font-bold text-teal-700 tracking-wide">
+              Silabus 32 JP Ma'had Al-Jami'ah · Kuis Interaktif Real-Time
+            </p>
+            <h2 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-slate-900" style="text-wrap: balance;">
+              Kuis Live <span class="text-teal-700">Nahwu-Sharaf</span>
+            </h2>
+            <p class="text-slate-600 text-xs sm:text-base max-w-xl mx-auto leading-relaxed">
+              Masukkan 6 digit PIN dari Dosen, pilih Avatar &amp; Nama Anda, lalu bersaing di <strong class="text-slate-900">Live Leaderboard</strong> hingga <strong class="text-slate-900">Podium Juara</strong>.
+            </p>
+          </div>
+
+          <!-- Pilihan Peran Utama (Thumb-friendly di HP, 2 kolom seimbang di Desktop) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+            <!-- Kartu Peserta (Utama untuk HP Mahasiswa) -->
+            <div class="glass-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between hover:border-teal-400 transition group">
+              <div>
+                <div class="flex items-center gap-3.5 sm:block mb-3 sm:mb-5">
+                  <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center text-2xl sm:text-3xl shrink-0 group-hover:scale-105 transition">
+                    🎓
+                  </div>
+                  <h3 class="text-xl sm:text-2xl font-black text-slate-900 sm:mt-4">Gabung sebagai Peserta</h3>
+                </div>
+                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 sm:mb-6">
+                  Untuk mahasiswa/santri lewat HP atau laptop. Masukkan 6 digit PIN, lihat teman yang sudah masuk lobi, dan jawab soal Pilihan Ganda, Benar/Salah, hingga Menyusun Kalimat Arab!
+                </p>
+              </div>
+              <button onclick="startAsPlayer()" class="btn-3d w-full min-h-[52px] py-3.5 sm:py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base shadow-[0_5px_0_#115e59]">
+                Masukkan PIN Game →
+              </button>
+            </div>
+
+            <!-- Kartu Panel Pengajar -->
+            <div class="glass-card rounded-3xl p-5 sm:p-8 flex flex-col justify-between hover:border-slate-400 transition group">
+              <div>
+                <div class="flex items-center gap-3.5 sm:block mb-3 sm:mb-5">
+                  <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 flex items-center justify-center text-2xl sm:text-3xl shrink-0 group-hover:scale-105 transition">
+                    👨‍🏫
+                  </div>
+                  <h3 class="text-xl sm:text-2xl font-black text-slate-900 sm:mt-4">Panel Pengajar</h3>
+                </div>
+                <p class="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 sm:mb-6">
+                  Login untuk membuat room kuis dengan PIN otomatis, kelola Bank Soal Cloud Firebase, kendalikan tombol <strong class="text-slate-900">Mulai Game</strong>, dan tampilkan Podium Juara.
+                </p>
+              </div>
+              <button onclick="openHostAuth()" class="btn-3d w-full min-h-[52px] py-3.5 sm:py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base shadow-[0_5px_0_#020617]">
+                ${App.adminToken ? 'Buat Room & Jadi Host →' : 'Login Pengajar →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR HOST 0: LOGIN PENGAJAR ---------- */
+    function renderHostLogin() {
+      return `
+        <div class="w-full max-w-md mx-auto animate-pop pb-12">
+          <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-2">
+              <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-3xl mx-auto shadow-md">
+                🔐
+              </div>
+              <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Login Pengajar</h2>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Masuk dengan akun Pengajar untuk membuat room dan mengelola kuis NahwuHoot!.
+              </p>
+            </div>
+
+            ${App.loginError ? `
+              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold text-center">
+                ⚠️ ${escapeHtml(App.loginError)}
+              </div>
+            ` : ''}
+
+            <form onsubmit="submitAdminLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Username</label>
+                <input id="admin-username-input" type="text" autocomplete="username" required
+                  placeholder="Masukkan username"
+                  class="w-full py-3.5 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+                <input id="admin-password-input" type="password" autocomplete="current-password" required
+                  placeholder="Masukkan password"
+                  class="w-full py-3.5 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+              </div>
+
+              <button type="submit" ${App.loginLoading ? 'disabled' : ''}
+                class="btn-3d w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-black text-base shadow-[0_5px_0_#020617] disabled:opacity-60">
+                ${App.loginLoading ? 'Memverifikasi...' : 'Masuk ke Panel Pengajar →'}
+              </button>
+            </form>
+
+            <div class="text-center pt-1">
+              <button type="button" onclick="confirmGoHome()" class="text-xs font-bold text-slate-500 hover:text-slate-800 transition">
+                ← Kembali ke Beranda
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR HOST 1: LOBI PENGAJAR ---------- */
+    function renderHostLobby() {
+      const pack = QUIZ_PACKS[App.room.packId];
+      return `
+        <div class="w-full space-y-6 animate-pop">
+          <!-- Header PIN Besar -->
+          <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row items-center justify-between gap-6">
+            <div class="text-center lg:text-left space-y-2">
+              <span class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-wider">
+                Lobi Menunggu Peserta
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Bagikan PIN Game ke Mahasiswa</h2>
+              <p class="text-xs sm:text-sm text-slate-600 max-w-md">
+                Mahasiswa dari perangkat lain dapat langsung bergabung dengan memasukkan PIN di samping, atau klik <strong class="text-slate-900">+ Tambah Peserta Bot</strong> untuk simulasi instan.
+              </p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-3">
+              <div class="bg-slate-900 text-white rounded-3xl px-8 py-4 text-center shadow-lg border-2 border-teal-500">
+                <p class="text-[11px] font-extrabold uppercase tracking-widest text-teal-300 mb-0.5">GAME PIN</p>
+                <p class="text-4xl sm:text-5xl font-black tracking-[0.18em] pl-2">${App.room.pin}</p>
+              </div>
+              <div class="flex sm:flex-col gap-2">
+                <button onclick="copyTextToClipboard('${App.room.pin}', 'PIN Game')" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+                  📋 Salin PIN
+                </button>
+                <button onclick="adminLogout()" class="px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs sm:text-sm transition">
+                  🔓 Logout Pengajar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Cloud Firebase Bank Soal -->
+          ${renderFirebaseSyncCard()}
+
+          <!-- Pengaturan Paket Soal & Timer + Tombol Mulai -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Pengaturan Materi Silabus -->
+            <div class="glass-card rounded-3xl p-5 space-y-4">
+              <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">📚 Pilih Paket Materi Silabus</h3>
+              <div class="space-y-2">
+                ${Object.values(QUIZ_PACKS).map(pk => `
+                  <button onclick="hostChangePack('${pk.id}')" class="w-full text-left p-3 rounded-2xl border transition ${App.room.packId === pk.id ? 'bg-teal-50 border-teal-600 shadow-sm' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-extrabold text-xs sm:text-sm ${App.room.packId === pk.id ? 'text-teal-900' : 'text-slate-800'}">${pk.title}</span>
+                      <span class="px-2 py-0.5 rounded-lg ${App.room.packId === pk.id ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-600'} text-[10px] font-black shrink-0">${pk.questions.length} soal</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${pk.subtitle}</p>
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- Tombol Kelola Bank Soal (Tambah / Edit / Hapus) -->
+              <button onclick="hostOpenEditor()" class="w-full py-3 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                <span>✏️</span>
+                <span>Kelola Soal (Tambah / Edit / Hapus)</span>
+              </button>
+
+              <div class="pt-3 border-t border-slate-200">
+                <label class="block text-xs font-bold text-slate-600 mb-2">⏱️ Durasi per Soal:</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[15, 20, 30].map(sec => `
+                    <button onclick="hostChangeTimer(${sec})" class="py-2 rounded-xl text-xs font-extrabold border transition ${App.room.timePerQuestion === sec ? 'bg-teal-700 border-teal-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                      ${sec} Detik
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Daftar Peserta yang Sudah Masuk -->
+            <div class="lg:col-span-2 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div class="flex items-center gap-2.5">
+                    <span class="px-3 py-1 rounded-xl bg-teal-700 text-white font-black text-sm">${App.room.players.length}</span>
+                    <h3 class="font-extrabold text-lg text-slate-900">Peserta di Lobi</h3>
+                  </div>
+                  <button onclick="hostAddBots(5)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition">
+                    🤖 + Tambah 5 Peserta Bot
+                  </button>
+                </div>
+
+                ${App.room.players.length === 0 ? `
+                  <div class="py-14 text-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50">
+                    <p class="text-4xl mb-2 animate-float">⏳</p>
+                    <p class="font-bold text-slate-800">Menunggu peserta bergabung...</p>
+                    <p class="text-xs text-slate-500 mt-1">Gunakan PIN <strong class="text-slate-900">${App.room.pin}</strong> di tab lain atau klik "+ Tambah 5 Peserta Bot".</p>
+                  </div>
+                ` : `
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[300px] overflow-y-auto pr-1">
+                    ${App.room.players.map(p => `
+                      <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200 animate-pop">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                          <span class="w-10 h-10 rounded-xl bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-xl shrink-0">${p.avatar.emoji}</span>
+                          <div class="min-w-0">
+                            <p class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                            <p class="text-[10px] text-slate-500">${p.isBot ? 'Bot Simulasi' : 'Peserta Live'}</p>
+                          </div>
+                        </div>
+                        <button onclick="hostKickPlayer('${p.id}')" title="Keluarkan" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-1.5">✕</button>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+
+              <!-- Tombol Utama MULAI GAME oleh Dosen -->
+              <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-xs text-slate-600">
+                  Materi aktif: <strong class="text-teal-800">${pack.title}</strong> (${pack.questions.length} soal)
+                </div>
+                <button onclick="hostStartGame()" ${App.room.players.length === 0 || pack.questions.length === 0 ? 'disabled' : ''}
+                  class="btn-3d w-full sm:w-auto px-8 py-4 rounded-2xl font-black text-base transition ${App.room.players.length === 0 || pack.questions.length === 0 ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none' : 'bg-teal-700 hover:bg-teal-800 text-white shadow-[0_5px_0_#115e59]'}">
+                  ▶ MULAI GAME SEKARANG
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR HOST 1B: EDITOR BANK SOAL (TAMBAH / EDIT / HAPUS) ---------- */
+    function renderHostEditor() {
+      const pack = QUIZ_PACKS[App.room.packId];
+      const isEditing = App.editor.editingIndex >= 0;
+      const currentItem = isEditing && pack.questions[App.editor.editingIndex]
+        ? pack.questions[App.editor.editingIndex]
+        : { type: App.editor.selectedType, q: '', arabic: '', options: ['', '', '', ''], words: [], correct: 0, explanation: '' };
+      const activeType = App.editor.selectedType || getQuestionType(currentItem);
+      const currentWordsStr = Array.isArray(currentItem.words) ? currentItem.words.join(' | ') : '';
+
+      return `
+        <div class="w-full max-w-5xl mx-auto space-y-6 animate-pop pb-12">
+          <!-- Header Editor -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-wider">
+                Manajemen Bank Soal
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Kelola Soal Kuis</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Mendukung soal Pilihan Ganda, Benar/Salah, dan Menyusun Kalimat. Soal tersimpan di Cloud Firestore Firebase saat terhubung.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="editorResetPack()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition">
+                ↺ Reset Bawaan
+              </button>
+              <button onclick="hostCloseEditor()" class="btn-3d px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-black shadow-[0_4px_0_#115e59]">
+                ← Kembali ke Lobi
+              </button>
+            </div>
+          </div>
+
+          <!-- Status Cloud Firebase Bank Soal -->
+          ${renderFirebaseSyncCard()}
+
+          <!-- Tab Pilihan Paket -->
+          <div class="flex flex-wrap gap-2">
+            ${Object.values(QUIZ_PACKS).map(pk => `
+              <button onclick="editorSelectPack('${pk.id}')" class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold border transition ${App.room.packId === pk.id ? 'bg-slate-900 border-slate-900 text-white shadow-sm' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                ${pk.title} <span class="ml-1 opacity-75">(${pk.questions.length})</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Form Tambah / Edit Soal -->
+          ${App.editor.formOpen ? `
+            <div id="question-editor-form" class="glass-card rounded-3xl p-5 sm:p-7 border-2 border-teal-500 space-y-5 animate-pop">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 class="text-lg sm:text-xl font-black text-slate-900">
+                  ${isEditing ? `✏️ Edit Soal #${App.editor.editingIndex + 1}` : '➕ Tambah Soal Baru'}
+                </h3>
+                <button type="button" onclick="editorCloseForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">
+                  Tutup ✕
+                </button>
+              </div>
+
+              <!-- Pemilih Tipe Soal -->
+              <div>
+                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Tipe Soal</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[
+                    { id: 'mcq', label: '📝 Pilihan Ganda' },
+                    { id: 'tf', label: '⚖️ Benar / Salah' },
+                    { id: 'arrange', label: '🧩 Menyusun Kalimat' }
+                  ].map(t => `
+                    <button type="button" onclick="editorSetType('${t.id}')"
+                      class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border transition ${activeType === t.id ? 'bg-teal-700 border-teal-700 text-white shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                      ${t.label}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <form onsubmit="editorSaveQuestion(event)" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Teks Arab / Judul Kaidah (Opsional)</label>
+                    <input id="ed-arabic" type="text" value="${escapeHtml(currentItem.arabic || '')}" placeholder="Contoh: الطَّالِبُ مُجْتَهِدٌ"
+                      class="w-full py-3 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 arabic-text text-xl focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Pertanyaan / Instruksi (Wajib)</label>
+                    <input id="ed-q" type="text" required value="${escapeHtml(currentItem.q || '')}" placeholder="Tulis pertanyaan kuis di sini..."
+                      class="w-full py-3 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+                  </div>
+                </div>
+
+                ${activeType === 'arrange' ? `
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">
+                      Urutan Kata Arab yang Benar (pisahkan dengan tanda <code class="px-1 bg-slate-100 rounded">|</code> atau spasi)
+                    </label>
+                    <input id="ed-words" type="text" required value="${escapeHtml(currentWordsStr)}" placeholder="Contoh: قَرَأَ | أَحْمَدُ | الْقُرْآنَ"
+                      class="w-full py-3 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 arabic-text text-2xl focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+                    <p class="text-[11px] text-slate-500 mt-1">Kata-kata ini akan otomatis diacak saat soal tampil, dan peserta harus menyusunnya sesuai urutan yang Anda tulis.</p>
+                  </div>
+                ` : activeType === 'tf' ? `
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Kunci Jawaban Benar / Salah</label>
+                    <div class="grid grid-cols-2 gap-3">
+                      <label class="flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 cursor-pointer">
+                        <input type="radio" name="ed-tf-correct" value="0" ${currentItem.correct !== 1 ? 'checked' : ''} class="w-4 h-4 accent-emerald-700" />
+                        <span class="font-extrabold text-sm text-emerald-900">✓ Benar (صَحِيحٌ)</span>
+                      </label>
+                      <label class="flex items-center gap-3 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 cursor-pointer">
+                        <input type="radio" name="ed-tf-correct" value="1" ${currentItem.correct === 1 ? 'checked' : ''} class="w-4 h-4 accent-rose-700" />
+                        <span class="font-extrabold text-sm text-rose-900">✕ Salah (خَطَأٌ)</span>
+                      </label>
+                    </div>
+                  </div>
+                ` : `
+                  <div>
+                    <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2">Pilihan Jawaban (Pilih tombol radio untuk jawaban yang BENAR)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      ${[0, 1, 2, 3].map(idx => `
+                        <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
+                          <label class="flex items-center gap-1.5 cursor-pointer shrink-0 px-2 py-1 rounded-xl bg-white border border-slate-200">
+                            <input type="radio" name="ed-correct" value="${idx}" ${(currentItem.correct || 0) === idx ? 'checked' : ''} class="w-4 h-4 accent-teal-700" />
+                            <span class="text-xs font-black text-slate-700">${OPTION_STYLES[idx].label}</span>
+                          </label>
+                          <input id="ed-opt-${idx}" type="text" required value="${escapeHtml((currentItem.options && currentItem.options[idx]) || '')}" placeholder="Isi jawaban ${OPTION_STYLES[idx].label}..."
+                            class="w-full py-2 px-3 rounded-xl bg-white border border-slate-200 text-slate-900 text-sm font-semibold focus:outline-none focus:border-teal-600" />
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                `}
+
+                <div>
+                  <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Penjelasan / Pembahasan Kaidah (Opsional)</label>
+                  <textarea id="ed-explanation" rows="2" placeholder="Tuliskan penjelasan singkat kaidah Nahwu/Sharaf agar peserta paham..."
+                    class="w-full py-3 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 text-sm focus:outline-none focus:border-teal-600 focus:bg-white transition">${escapeHtml(currentItem.explanation || '')}</textarea>
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                  <button type="button" onclick="editorCloseForm()" class="px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                    Batal
+                  </button>
+                  <button type="submit" class="btn-3d px-6 py-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-sm shadow-[0_4px_0_#115e59]">
+                    💾 ${isEditing ? 'Simpan Perubahan' : 'Tambahkan Soal'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ` : `
+            <div class="flex justify-end">
+              <button onclick="editorOpenForm(-1)" class="btn-3d px-6 py-3.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-sm shadow-[0_4px_0_#115e59]">
+                ➕ Tambah Soal Baru
+              </button>
+            </div>
+          `}
+
+          <!-- Daftar Soal pada Paket Aktif -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-lg text-slate-900">Daftar Soal — ${pack.title} (${pack.questions.length})</h3>
+            </div>
+
+            ${pack.questions.length === 0 ? `
+              <div class="py-12 text-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50">
+                <p class="text-3xl mb-2">📝</p>
+                <p class="font-bold text-slate-800">Belum ada soal di paket ini.</p>
+                <p class="text-xs text-slate-500 mt-1">Klik tombol "➕ Tambah Soal Baru" di atas untuk membuat soal pertama.</p>
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${pack.questions.map((item, idx) => {
+                  const typeMeta = getQuestionTypeMeta(getQuestionType(item));
+                  const correctText = getCorrectAnswerDisplay(item);
+                  return `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-slate-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div class="space-y-1.5 min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="px-2.5 py-0.5 rounded-lg bg-teal-700 text-white text-xs font-black">#${idx + 1}</span>
+                          <span class="px-2.5 py-0.5 rounded-lg border text-[11px] font-extrabold ${typeMeta.cls}">${typeMeta.icon} ${typeMeta.label}</span>
+                          ${item.arabic ? `<span class="arabic-text text-lg text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-lg border border-teal-100">${escapeHtml(item.arabic)}</span>` : ''}
+                        </div>
+                        <p class="font-bold text-sm sm:text-base text-slate-900">${escapeHtml(item.q)}</p>
+                        <p class="text-xs text-emerald-700 font-bold">✓ Jawaban Benar: <span class="${/[\u0600-\u06FF]/.test(correctText) ? 'arabic-text text-base' : ''}">${escapeHtml(correctText)}</span></p>
+                      </div>
+
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="editorOpenForm(${idx})" class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-800 text-xs font-extrabold transition">
+                          ✏️ Edit
+                        </button>
+                        <button onclick="editorDeleteQuestion(${idx})" class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-300 text-slate-700 hover:text-rose-700 text-xs font-extrabold transition">
+                          🗑️ Hapus
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR HOST 2: SOAL AKTIF + LIVE TOP-5 SIDEBAR ---------- */
+    function renderHostQuestion() {
+      const qObj = App.room.questions[App.room.currentQIndex];
+      const qType = getQuestionType(qObj);
+      const typeMeta = getQuestionTypeMeta(qType);
+      const answeredCount = App.room.players.filter(p => p.currentAnswer !== null).length;
+
+      let optionsBoardHtml = '';
+      if (qType === 'arrange') {
+        optionsBoardHtml = `
+          <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <p class="text-xs sm:text-sm font-extrabold text-indigo-800 text-center">
+              🧩 Potongan Kata Acak — Peserta sedang menyusunnya menjadi kalimat yang tepat:
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3" dir="rtl">
+              ${(qObj.shuffledWords || []).map(w => `
+                <span class="px-5 py-3 rounded-2xl bg-indigo-600 text-white arabic-text text-2xl sm:text-3xl shadow-[0_4px_0_#3730a3]">
+                  ${escapeHtml(w)}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (qType === 'tf') {
+        const tfStyles = [
+          { cls: 'ans-green', icon: '✓' },
+          { cls: 'ans-red', icon: '✕' }
+        ];
+        optionsBoardHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            ${(qObj.options || []).map((opt, idx) => `
+              <div class="${tfStyles[idx].cls} rounded-2xl p-5 sm:p-6 flex items-center justify-center gap-3.5 text-white">
+                <span class="w-11 h-11 rounded-xl bg-black/20 flex items-center justify-center font-black text-2xl shrink-0">
+                  ${tfStyles[idx].icon}
+                </span>
+                <span class="font-extrabold text-lg sm:text-xl leading-snug">
+                  ${escapeHtml(opt)}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        optionsBoardHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            ${(qObj.options || []).map((opt, idx) => `
+              <div class="${OPTION_STYLES[idx].cls} rounded-2xl p-4 sm:p-5 flex items-center gap-3.5 text-white">
+                <span class="w-10 h-10 rounded-xl bg-black/20 flex items-center justify-center font-black text-lg shrink-0">
+                  ${OPTION_STYLES[idx].icon}
+                </span>
+                <span class="font-extrabold text-sm sm:text-lg leading-snug ${/[\u0600-\u06FF]/.test(opt) ? 'arabic-text text-xl sm:text-2xl' : ''}">
+                  ${escapeHtml(opt)}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full space-y-5 animate-pop">
+          <!-- Bar Atas: Nomor Soal, Tipe, Timer, Jumlah Menjawab -->
+          <div class="flex flex-wrap items-center justify-between gap-3 glass-card rounded-2xl px-5 py-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="px-3 py-1 rounded-xl bg-teal-700 text-white font-black text-sm">
+                Soal ${App.room.currentQIndex + 1} / ${App.room.questions.length}
+              </span>
+              <span class="px-2.5 py-1 rounded-xl border text-xs font-extrabold ${typeMeta.cls}">
+                ${typeMeta.icon} ${typeMeta.label}
+              </span>
+              <span id="live-answered-count" class="text-xs sm:text-sm font-bold text-emerald-700">
+                ${answeredCount} / ${App.room.players.length} Menjawab
+              </span>
+            </div>
+
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-slate-500 font-bold">Sisa Waktu:</span>
+                <span id="live-timer-text" class="text-2xl sm:text-3xl font-black text-teal-800 transition-transform">${App.room.timeLeft}</span>
+              </div>
+              <button onclick="hostFinishQuestion()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-900 hover:text-white text-slate-700 text-xs font-extrabold transition">
+                Akhiri Soal ⏭
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar Waktu -->
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="live-timer-bar" class="h-full bg-gradient-to-r from-teal-600 via-amber-500 to-rose-500 transition-all duration-1000 ease-linear" style="width: ${(App.room.timeLeft / App.room.timePerQuestion) * 100}%"></div>
+          </div>
+
+          <!-- Layout Grid: Kiri Soal & Opsi, Kanan Live Top-5 Real-Time -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-8 space-y-5">
+              <!-- Kartu Pertanyaan -->
+              <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-4">
+                ${qObj.arabic ? `
+                  <div class="inline-block bg-teal-50/80 border border-teal-100 rounded-2xl px-6 py-3 arabic-text text-3xl sm:text-5xl text-teal-950">
+                    ${escapeHtml(qObj.arabic)}
+                  </div>
+                ` : ''}
+                <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                  ${escapeHtml(qObj.q)}
+                </h2>
+              </div>
+
+              ${optionsBoardHtml}
+            </div>
+
+            <!-- Sidebar Live Top-5 Real-Time -->
+            <div class="lg:col-span-4 glass-card rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-black text-sm text-slate-900 flex items-center gap-1.5">🔥 Live Top 5 Real-Time</h3>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              </div>
+              <div id="live-top5-sidebar" class="space-y-2">
+                ${renderMiniTop5HTML()}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR HOST 3: PEMBAHASAN & LIVE LEADERBOARD TOP 5 ---------- */
+    function renderHostLeaderboard() {
+      const qObj = App.room.questions[App.room.currentQIndex];
+      const qType = getQuestionType(qObj);
+      const isLast = App.room.currentQIndex + 1 >= App.room.questions.length;
+      const correctDisplay = getCorrectAnswerDisplay(qObj);
+      const correctTotal = App.room.players.filter(p => isAnswerCorrect(qObj, p.currentAnswer)).length;
+
+      let distributionHtml = '';
+      if (qType === 'arrange') {
+        const wrongOrBlank = App.room.players.length - correctTotal;
+        distributionHtml = `
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-emerald-200/80">
+            <div class="rounded-xl p-2.5 text-center bg-emerald-600 text-white shadow-sm">
+              <div class="text-xs font-black">✓ Susunan Tepat</div>
+              <div class="text-lg font-black">${correctTotal}</div>
+            </div>
+            <div class="rounded-xl p-2.5 text-center bg-white border border-emerald-100 text-slate-600">
+              <div class="text-xs font-black">✕ Belum Tepat / Kosong</div>
+              <div class="text-lg font-black">${wrongOrBlank}</div>
+            </div>
+          </div>
+        `;
+      } else if (qType === 'tf') {
+        const counts = [0, 0];
+        App.room.players.forEach(p => {
+          if (p.currentAnswer === 0 || p.currentAnswer === 1) counts[p.currentAnswer]++;
+        });
+        const tfLabels = ['✓ Benar', '✕ Salah'];
+        distributionHtml = `
+          <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-emerald-200/80">
+            ${[0, 1].map(idx => `
+              <div class="rounded-xl p-2.5 text-center ${idx === qObj.correct ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-emerald-100 text-slate-600'}">
+                <div class="text-xs font-black">${tfLabels[idx]}</div>
+                <div class="text-lg font-black">${counts[idx]}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        const counts = [0, 0, 0, 0];
+        App.room.players.forEach(p => {
+          if (typeof p.currentAnswer === 'number' && counts[p.currentAnswer] !== undefined) {
+            counts[p.currentAnswer]++;
+          }
+        });
+        distributionHtml = `
+          <div class="grid grid-cols-4 gap-2 mt-4 pt-4 border-t border-emerald-200/80">
+            ${OPTION_STYLES.map((st, idx) => `
+              <div class="rounded-xl p-2 text-center ${idx === qObj.correct ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white border border-emerald-100 text-slate-600'}">
+                <div class="text-xs font-black">${st.icon} ${st.label}</div>
+                <div class="text-lg font-black">${counts[idx]}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full max-w-4xl mx-auto space-y-6 animate-pop">
+          <!-- Jawaban Benar & Penjelasan Kaidah -->
+          <div class="rounded-3xl p-5 sm:p-6 bg-emerald-50 border border-emerald-200 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <span class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-black uppercase">
+                ✓ Jawaban Benar
+              </span>
+              <span class="text-xs font-bold text-emerald-800">
+                ${correctTotal} dari ${App.room.players.length} peserta menjawab benar
+              </span>
+            </div>
+            <p class="text-xl sm:text-2xl font-black text-emerald-950 mb-2 ${/[\u0600-\u06FF]/.test(correctDisplay) ? 'arabic-text text-3xl sm:text-4xl' : ''}">
+              ${escapeHtml(correctDisplay)}
+            </p>
+            <p class="text-xs sm:text-sm text-emerald-900/90 leading-relaxed">
+              💡 <strong>Kaidah:</strong> ${escapeHtml(qObj.explanation)}
+            </p>
+
+            ${distributionHtml}
+          </div>
+
+          <!-- LIVE LEADERBOARD TOP 5 -->
+          ${renderTop5LeaderboardCard()}
+
+          <!-- Tombol Lanjut oleh Dosen -->
+          <div class="flex justify-end">
+            <button onclick="hostNextStep()" class="btn-3d px-8 py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base shadow-[0_5px_0_#115e59] w-full sm:w-auto">
+              ${isLast ? '🏆 Tampilkan Podium Juara →' : `Lanjut ke Soal #${App.room.currentQIndex + 2} →`}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR PESERTA 1: INPUT PIN (MOBILE GAME ENTRY) ---------- */
+    function renderPlayerPin() {
+      return `
+        <div class="w-full max-w-md mx-auto animate-pop my-auto">
+          <div class="glass-card rounded-3xl p-5 sm:p-8 text-center space-y-5 sm:space-y-6">
+            <div class="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center text-3xl font-black mx-auto">
+              🔑
+            </div>
+            <div class="space-y-1">
+              <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Masukkan PIN Game</h2>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Ketik 6 digit PIN yang ditampilkan di layar Pengajar.
+              </p>
+            </div>
+
+            <form onsubmit="playerSubmitPin(event)" class="space-y-4">
+              <input id="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
+                placeholder="000000"
+                class="w-full text-center text-3xl sm:text-4xl font-black tracking-[0.28em] py-4 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 placeholder:text-slate-300 focus:outline-none focus:border-teal-600 focus:bg-white transition tabular-nums" />
+
+              <button type="submit" class="btn-3d w-full min-h-[54px] py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base sm:text-lg shadow-[0_5px_0_#115e59]">
+                Lanjut Pilih Karakter →
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR PESERTA 2: PILIH AVATAR & USERNAME (MOBILE GAME SETUP) ---------- */
+    function renderPlayerProfile() {
+      const pack = QUIZ_PACKS[App.room.packId];
+      return `
+        <div class="w-full max-w-xl mx-auto animate-pop my-auto">
+          <div class="glass-card rounded-3xl p-5 sm:p-8 space-y-5 sm:space-y-6">
+            <div class="flex items-center gap-3.5 sm:gap-4">
+              <div id="selected-avatar-preview" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${App.me.avatar.bg} flex items-center justify-center shadow-md border-2 border-white shrink-0">
+                <span class="text-3xl sm:text-4xl">${App.me.avatar.emoji}</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-emerald-700">PIN ${App.me.enteredPin} Valid · ${App.room.players.length} pemain di lobi</p>
+                <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 truncate">Buat Profil Pemain</h2>
+                <p class="text-[11px] sm:text-xs text-slate-500 truncate">
+                  Karakter: <strong id="selected-avatar-label" class="text-teal-700">${escapeHtml(App.me.avatar.label)}</strong> · ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Sharaf'}
+                </p>
+              </div>
+            </div>
+
+            <form onsubmit="playerSubmitProfile(event)" class="space-y-4 sm:space-y-5">
+              <div>
+                <label class="block text-xs font-extrabold text-slate-600 mb-1.5">Nama / Username Anda</label>
+                <input id="username-input" type="text" maxlength="20" autocomplete="off" required
+                  placeholder="Contoh: Abdullah / Siti Aisyah"
+                  class="w-full min-h-[50px] py-3.5 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 font-extrabold text-base placeholder:text-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white transition" />
+              </div>
+
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="block text-xs font-extrabold text-slate-600">Pilih Avatar Karakter (${AVATARS.length} pilihan)</label>
+                  <button type="button" onclick="playerRandomAvatar()"
+                    class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold transition">
+                    🎲 Acak
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  ${AVATAR_CATEGORIES.map(cat => {
+                    const active = App.me.avatarCat === cat.id;
+                    return `
+                      <button type="button" data-cat="${cat.id}" onclick="playerFilterAvatarCat('${cat.id}')"
+                        class="avatar-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition shrink-0 ${active ? 'bg-teal-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        ${cat.label}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <div id="avatar-picker-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-2 max-h-[220px] sm:max-h-[240px] overflow-y-auto p-1 rounded-2xl bg-slate-50/70 border border-slate-200/70">
+                  ${renderAvatarGridItemsHTML(App.me.avatarCat)}
+                </div>
+              </div>
+
+              <button type="submit" class="btn-3d w-full min-h-[54px] py-4 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-base shadow-[0_5px_0_#115e59]">
+                Masuk ke Lobi Game ✓
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR PESERTA 3: LOBI MOBILE GAME + DAFTAR SEMUA PEMAIN LIVE ---------- */
+    function renderPlayerLobby() {
+      const pack = QUIZ_PACKS[App.room.packId];
+      const players = Array.isArray(App.room.players) ? App.room.players : [];
+
+      return `
+        <div class="w-full max-w-3xl mx-auto space-y-4 sm:space-y-5 animate-pop">
+          <!-- Kartu Status Pemain & Room -->
+          <div class="glass-card rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-teal-700 to-teal-900 text-white border-0 shadow-lg">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${App.me.avatar.bg} flex items-center justify-center text-4xl sm:text-5xl shadow-lg border-2 border-white/80 shrink-0 animate-float">
+                ${App.me.avatar.emoji}
+              </div>
+              <div class="min-w-0 flex-1 text-left">
+                <p class="text-[11px] sm:text-xs font-bold text-teal-200">
+                  PIN ${App.me.enteredPin} · Siap Bermain
+                </p>
+                <h2 class="text-xl sm:text-3xl font-black tracking-tight truncate">${escapeHtml(App.me.name)}</h2>
+                <p class="text-xs sm:text-sm text-teal-100/90 mt-0.5 truncate">
+                  ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Sharaf'}
+                </p>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between gap-3 text-xs sm:text-sm">
+              <div class="flex items-center gap-2 font-bold text-amber-200">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-300 animate-pulse shrink-0"></span>
+                <span>Menunggu Pengajar menekan Mulai Game...</span>
+              </div>
+              <span class="font-black text-white tabular-nums shrink-0">
+                ${players.length} Pemain
+              </span>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] text-teal-100/90 font-semibold">
+              <div>⚡ Benar cepat: 550–1.000 pts</div>
+              <div>🔥 Streak beruntun: +75 s/d +300 pts</div>
+              <div>🏆 Seri: Benar terbanyak menang</div>
+            </div>
+          </div>
+
+          <!-- Daftar Lengkap Semua Mahasiswa / Peserta yang Masuk ke Lobi (Real-Time) -->
+          <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="font-black text-base sm:text-lg text-slate-900">Pemain di Lobi</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500">Daftar mahasiswa yang sudah bergabung tampil secara langsung</p>
+              </div>
+              <span class="px-3 py-1 rounded-xl bg-teal-700 text-white font-black text-xs sm:text-sm tabular-nums shrink-0">
+                ${players.length} Online
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 max-h-[46dvh] sm:max-h-[360px] overflow-y-auto pr-0.5">
+              ${players.map((p, idx) => {
+                const isMe = p.id === App.me.id;
+                return `
+                  <div class="flex items-center gap-2.5 p-2.5 sm:p-3 rounded-2xl border transition animate-pop ${isMe ? 'bg-teal-50 border-teal-400 shadow-sm' : 'bg-slate-50 border-slate-200'}">
+                    <span class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-xl sm:text-2xl shrink-0 shadow-sm">
+                      ${p.avatar.emoji}
+                    </span>
+                    <div class="min-w-0 flex-1 text-left">
+                      <p class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">
+                        ${escapeHtml(p.name)}
+                      </p>
+                      <p class="text-[10px] sm:text-[11px] font-bold ${isMe ? 'text-teal-700' : 'text-slate-500'}">
+                        ${isMe ? 'Anda · #' + (idx + 1) : (p.isBot ? 'Bot · #' + (idx + 1) : 'Peserta · #' + (idx + 1))}
+                      </p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR PESERTA 4: MENJAWAB SOAL (TAMPILAN GAME MOBILE) ---------- */
+    function renderPlayerQuestion() {
+      const qObj = App.room.questions[App.room.currentQIndex];
+      const qType = getQuestionType(qObj);
+      const typeMeta = getQuestionTypeMeta(qType);
+      const hasAnswered = App.me.answeredQIndex === App.room.currentQIndex;
+      const myPlayer = App.room.players.find(p => p.id === App.me.id);
+
+      let interactiveAreaHtml = '';
+      if (hasAnswered) {
+        const submittedSentence = Array.isArray(App.me.selectedOption) ? App.me.selectedOption.join(' ') : '';
+        interactiveAreaHtml = `
+          <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-3 animate-pop border-teal-300 bg-teal-50/50">
+            <div class="text-5xl animate-float">🔒</div>
+            <h3 class="text-xl font-black text-slate-900">Jawaban Terkunci!</h3>
+            ${submittedSentence ? `<p class="arabic-text text-2xl sm:text-3xl text-teal-900 bg-white inline-block px-4 py-2 rounded-2xl border border-teal-200">${escapeHtml(submittedSentence)}</p>` : ''}
+            <p class="text-xs sm:text-sm text-slate-600">Menunggu peserta lain selesai atau waktu habis...</p>
+          </div>
+        `;
+      } else if (qType === 'arrange') {
+        const shuffled = qObj.shuffledWords || [];
+        const selected = App.me.arrangeSelection || [];
+        const allPlaced = selected.length === shuffled.length && shuffled.length > 0;
+
+        interactiveAreaHtml = `
+          <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5">
+            <!-- Area Susunan Kalimat Peserta (RTL) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-500">
+                <span>Susunan Anda (ketuk kata untuk batal)</span>
+                <span class="tabular-nums">${selected.length}/${shuffled.length} kata</span>
+              </div>
+              <div dir="rtl" class="min-h-[76px] p-3 rounded-2xl bg-slate-50 border-2 border-dashed ${allPlaced ? 'border-teal-500 bg-teal-50/40' : 'border-slate-300'} flex flex-wrap items-center justify-center gap-2">
+                ${selected.length === 0 ? `
+                  <span class="text-xs sm:text-sm text-slate-400 font-semibold text-center" dir="ltr">Ketuk potongan kata di bawah secara berurutan (kanan ke kiri)</span>
+                ` : selected.map((wordIdx, posIdx) => `
+                  <button type="button" onclick="playerArrangeRemove(${posIdx})"
+                    class="btn-3d min-h-[46px] px-3.5 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-rose-600 text-white arabic-text text-xl sm:text-2xl shadow-[0_3px_0_#115e59] transition">
+                    ${escapeHtml(shuffled[wordIdx])}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Pilihan Potongan Kata Acak -->
+            <div class="space-y-2">
+              <p class="text-[11px] sm:text-xs font-bold text-slate-500 text-center">Pilih Potongan Kata:</p>
+              <div dir="rtl" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                ${shuffled.map((word, wordIdx) => {
+                  const isUsed = selected.includes(wordIdx);
+                  return `
+                    <button type="button" onclick="playerArrangePick(${wordIdx})" ${isUsed ? 'disabled' : ''}
+                      class="btn-3d min-h-[48px] px-4 sm:px-5 py-2.5 rounded-2xl arabic-text text-xl sm:text-2xl transition ${isUsed ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-[0_4px_0_#3730a3]'}">
+                      ${escapeHtml(word)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Tombol Ulangi & Kirim Susunan (Thumb Zone) -->
+            <div class="flex items-center gap-2.5 pt-1">
+              <button type="button" onclick="playerArrangeReset()"
+                class="min-h-[52px] px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-extrabold text-xs sm:text-sm transition shrink-0">
+                ↺ Ulangi
+              </button>
+              <button type="button" onclick="playerSubmitArrange()" ${!allPlaced ? 'disabled' : ''}
+                class="btn-3d flex-1 min-h-[52px] rounded-2xl font-black text-sm sm:text-base transition ${!allPlaced ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none' : 'bg-teal-700 hover:bg-teal-800 text-white shadow-[0_5px_0_#115e59]'}">
+                ✓ Kirim Susunan
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (qType === 'tf') {
+        const tfStyles = [
+          { cls: 'ans-green', icon: '✓' },
+          { cls: 'ans-red', icon: '✕' }
+        ];
+        interactiveAreaHtml = `
+          <div class="grid grid-cols-2 gap-3 sm:gap-4">
+            ${(qObj.options || []).map((opt, idx) => `
+              <button onclick="playerSubmitAnswer(${idx})"
+                class="btn-3d ${tfStyles[idx].cls} min-h-[112px] sm:min-h-[126px] rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3.5 text-white hover:brightness-105">
+                <span class="w-11 h-11 rounded-xl bg-black/20 flex items-center justify-center font-black text-2xl shrink-0">
+                  ${tfStyles[idx].icon}
+                </span>
+                <span class="font-extrabold text-base sm:text-xl leading-snug text-center">
+                  ${escapeHtml(opt)}
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        interactiveAreaHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
+            ${(qObj.options || []).map((opt, idx) => `
+              <button onclick="playerSubmitAnswer(${idx})"
+                class="btn-3d ${OPTION_STYLES[idx].cls} min-h-[62px] sm:min-h-[78px] rounded-2xl px-4 py-3.5 sm:p-5 flex items-center gap-3 text-left text-white hover:brightness-105">
+                <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-black/20 flex items-center justify-center font-black text-base sm:text-lg shrink-0">
+                  ${OPTION_STYLES[idx].icon}
+                </span>
+                <span class="font-extrabold text-sm sm:text-base leading-snug ${/[\u0600-\u06FF]/.test(opt) ? 'arabic-text text-xl sm:text-2xl' : ''}">
+                  ${escapeHtml(opt)}
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full max-w-3xl mx-auto flex flex-col justify-between gap-3.5 sm:gap-5 animate-pop min-h-[calc(100dvh-96px)] sm:min-h-0">
+          <!-- HUD Atas Game Mobile -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 glass-card rounded-2xl px-3.5 sm:px-5 py-2.5 sm:py-3">
+              <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <span class="px-2.5 py-1 rounded-xl bg-teal-700 text-white font-black text-xs sm:text-sm tabular-nums shrink-0">
+                  ${App.room.currentQIndex + 1}/${App.room.questions.length}
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[11px] sm:text-xs font-extrabold text-slate-500 truncate">${typeMeta.label}</p>
+                  <p class="text-xs sm:text-sm font-black text-slate-900 tabular-nums">
+                    ${(myPlayer ? myPlayer.score : 0).toLocaleString('id-ID')} pts
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-xl shrink-0">
+                <span class="text-xs">⏱️</span>
+                <span id="live-timer-text" class="text-xl sm:text-2xl font-black text-teal-800 transition-transform tabular-nums">${App.room.timeLeft}</span>
+              </div>
+            </div>
+
+            <!-- Timer Bar -->
+            <div class="w-full h-2 sm:h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="live-timer-bar" class="h-full bg-gradient-to-r from-teal-600 via-amber-500 to-rose-500 transition-all duration-1000 ease-linear" style="width: ${(App.room.timeLeft / App.room.timePerQuestion) * 100}%"></div>
+            </div>
+          </div>
+
+          <!-- Kartu Soal (Tengah Layar) -->
+          <div class="glass-card rounded-3xl p-4 sm:p-7 text-center space-y-2.5 sm:space-y-3 my-auto">
+            ${qObj.arabic ? `<div class="inline-block bg-teal-50/80 border border-teal-100 rounded-2xl px-4 sm:px-6 py-2 sm:py-2.5 arabic-text text-2xl sm:text-4xl text-teal-950 max-w-full break-words">${escapeHtml(qObj.arabic)}</div>` : ''}
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900 leading-snug">${escapeHtml(qObj.q)}</h2>
+          </div>
+
+          <!-- Zona Jempol / Tombol Jawaban (Bawah Layar di HP) -->
+          <div class="mt-auto">
+            ${interactiveAreaHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ---------- LAYAR PESERTA 5: HASIL SOAL + LIVE LEADERBOARD TOP 5 ---------- */
+    function renderPlayerResult() {
+      const qObj = App.room.questions[App.room.currentQIndex];
+      const qType = getQuestionType(qObj);
+      const meObj = App.room.players.find(p => p.id === App.me.id);
+      const isCorrect = meObj && isAnswerCorrect(qObj, meObj.currentAnswer);
+      const sorted = getSortedPlayers();
+      const myRank = sorted.findIndex(p => p.id === App.me.id) + 1;
+      const abovePlayer = myRank > 1 ? sorted[myRank - 2] : null;
+      const secondPlayer = myRank === 1 && sorted.length > 1 ? sorted[1] : null;
+      const correctDisplay = getCorrectAnswerDisplay(qObj);
+      const myArrangeText = qType === 'arrange' && meObj && Array.isArray(meObj.currentAnswer) ? meObj.currentAnswer.join(' ') : '';
+      const basePts = meObj && typeof meObj.lastBasePoints === 'number' ? meObj.lastBasePoints : 0;
+      const streakPts = meObj && typeof meObj.lastStreakBonus === 'number' ? meObj.lastStreakBonus : 0;
+
+      let rankContextText = '';
+      if (myRank === 1 && secondPlayer && meObj) {
+        const lead = Math.max(0, meObj.score - secondPlayer.score);
+        rankContextText = lead > 0
+          ? `👑 Memimpin #1 · unggul ${lead.toLocaleString('id-ID')} pts dari #2 (${escapeHtml(secondPlayer.name)})`
+          : `👑 Memimpin #1 · skor sama dengan #2 (unggul jumlah benar)`;
+      } else if (abovePlayer && meObj) {
+        const gap = Math.max(0, abovePlayer.score - meObj.score);
+        rankContextText = gap > 0
+          ? `Peringkat #${myRank} dari ${sorted.length} · butuh +${gap.toLocaleString('id-ID')} pts untuk menyalip #${myRank - 1} (${escapeHtml(abovePlayer.name)})`
+          : `Peringkat #${myRank} dari ${sorted.length} · skor sama dengan #${myRank - 1} (kalah jumlah benar)`;
+      } else {
+        rankContextText = `Peringkat #${myRank} dari ${sorted.length} peserta`;
+      }
+
+      return `
+        <div class="w-full max-w-3xl mx-auto space-y-4 sm:space-y-5 animate-pop">
+          <!-- Status Benar / Salah + Rincian Poin -->
+          <div class="rounded-3xl p-5 sm:p-6 text-center shadow-sm border-2 ${isCorrect ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-300'}">
+            <div class="text-4xl sm:text-5xl mb-1.5">${isCorrect ? '🎉' : '😅'}</div>
+            <h2 class="text-2xl sm:text-3xl font-black ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}">${isCorrect ? 'Jawaban Benar!' : 'Belum Tepat'}</h2>
+            <p class="text-base sm:text-lg font-extrabold mt-1 tabular-nums ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+              ${isCorrect ? `+${meObj.lastDelta.toLocaleString('id-ID')} Poin` : '+0 Poin'} · Total ${(meObj ? meObj.score : 0).toLocaleString('id-ID')} pts
+            </p>
+            ${isCorrect && basePts > 0 ? `
+              <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold tabular-nums">
+                <span class="px-2.5 py-1 rounded-xl bg-white/90 border border-emerald-200 text-emerald-800">⚡ Kecepatan: +${basePts}</span>
+                ${streakPts > 0
+                  ? `<span class="px-2.5 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-900">🔥 Streak ${meObj.streak}: +${streakPts}</span>`
+                  : `<span class="px-2.5 py-1 rounded-xl bg-white/70 border border-slate-200 text-slate-600">🔥 Streak ${meObj.streak} (bonus mulai 2x)</span>`}
+              </div>
+            ` : ''}
+            <p class="mt-2 text-xs sm:text-sm font-bold text-slate-700">
+              ${rankContextText}
+            </p>
+            <div class="mt-3.5 pt-3 border-t ${isCorrect ? 'border-emerald-200' : 'border-rose-200'} text-xs sm:text-sm text-slate-700 space-y-1.5">
+              ${!isCorrect && myArrangeText ? `<p>Susunan Anda: <span class="arabic-text text-lg text-rose-800">${escapeHtml(myArrangeText)}</span></p>` : ''}
+              <p>Jawaban tepat: <strong class="text-slate-900 ${/[\u0600-\u06FF]/.test(correctDisplay) ? 'arabic-text text-xl sm:text-2xl' : ''}">${escapeHtml(correctDisplay)}</strong></p>
+              <p class="mt-1 text-slate-600 leading-relaxed">💡 ${escapeHtml(qObj.explanation)}</p>
+            </div>
+          </div>
+
+          <!-- Live Top-5 Leaderboard -->
+          ${renderTop5LeaderboardCard()}
+
+          <p class="text-center text-xs text-slate-500 font-semibold animate-pulse">
+            Menunggu Pengajar melanjutkan ke tahap berikutnya...
+          </p>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+     * 13. ANIMASI CONFETTI CANVAS UNTUK PODIUM JUARA
+     * ============================================================================ */
+    let confettiAnimId = null;
+    let confettiPieces = [];
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      const colors = ['#f5b700', '#ef233c', '#22c55e', '#38bdf8', '#a855f7', '#ffffff'];
+      confettiPieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: 7 + Math.random() * 7,
+        h: 5 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 2 + Math.random() * 3.5,
+        vx: -1.5 + Math.random() * 3,
+        rot: Math.random() * 360,
+        vrot: -6 + Math.random() * 12
+      }));
+
+      let frames = 0;
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiPieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y > canvas.height + 20 && frames < 240) {
+            p.y = -10;
+            p.x = Math.random() * canvas.width;
+          }
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 340) {
+          confettiAnimId = requestAnimationFrame(loop);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiAnimId = null;
+        }
+      }
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      loop();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    /* ============================================================================
+     * 14. INISIALISASI AWAL
+     * ============================================================================ */
+    window.addEventListener('nahwuhoot:firebase-ready', () => {
+      initFirebaseBridge();
+    });
+
+    window.onload = function () {
+      loadSavedPacks();
+      connectRealtimeSocket();
+      initFirebaseBridge();
+      render();
+    };
+  </script>
+  <script type="module" src="/src/firebaseBridge.ts"></script>
+</body>
+</html>

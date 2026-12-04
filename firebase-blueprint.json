@@ -1,0 +1,219 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator membership record for RBAC verification without storing PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned administrative role.",
+          "enum": ["admin"]
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the administrator who created this record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "role", "createdBy", "createdAt"]
+    },
+    "QuizPack": {
+      "title": "QuizPack",
+      "description": "Metadata for a Nahwu-Sharaf quiz pack containing a subcollection of questions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Pack identifier (e.g., pack1, pack2, pack3, pack4).",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the quiz pack.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Short subtitle describing the pack syllabus.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "badge": {
+          "type": "string",
+          "description": "Badge label shown on the pack card.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "themeColor": {
+          "type": "string",
+          "description": "Color theme identifier for the pack card.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Cached count of questions in this pack (0 to 200)."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who owns or seeded the pack.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pack was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pack was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "subtitle",
+        "badge",
+        "themeColor",
+        "questionCount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizQuestion": {
+      "title": "QuizQuestion",
+      "description": "Individual Nahwu-Sharaf quiz question supporting multiple-choice (mcq), true/false (tf), and Arabic sentence arrangement (arrange).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Question document identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packId": {
+          "type": "string",
+          "description": "Parent QuizPack identifier.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderIndex": {
+          "type": "integer",
+          "description": "Display ordering index inside the pack (0 to 500)."
+        },
+        "type": {
+          "type": "string",
+          "description": "Question type.",
+          "enum": ["mcq", "tf", "arrange"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Nahwu-Sharaf topic tag.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "question": {
+          "type": "string",
+          "description": "Question prompt text.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "arabic": {
+          "type": "string",
+          "description": "Optional Arabic example or clause with harakat.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "options": {
+          "type": "array",
+          "description": "Bounded answer choices (4 for mcq, 2 for tf, 0 for arrange)."
+        },
+        "correct": {
+          "type": "integer",
+          "description": "Index of the correct option (0..3 for mcq, 0..1 for tf, 0 for arrange)."
+        },
+        "words": {
+          "type": "array",
+          "description": "Bounded ordered Arabic word tokens (2..12 for arrange, 0 for mcq/tf)."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "Grammar explanation shown during result reveal.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created the question.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the question was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the question was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "packId",
+        "orderIndex",
+        "type",
+        "topic",
+        "question",
+        "arabic",
+        "options",
+        "correct",
+        "words",
+        "explanation",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator records keyed by Firebase Auth UID."
+    },
+    "/quizPacks/{packId}": {
+      "schema": { "$ref": "#/entities/QuizPack" },
+      "description": "Nahwu-Sharaf quiz packs managed by verified administrators."
+    },
+    "/quizPacks/{packId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/QuizQuestion" },
+      "description": "Subcollection of quiz questions belonging to a parent QuizPack."
+    }
+  }
+}

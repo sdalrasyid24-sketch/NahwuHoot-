@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all undeclared paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Global Primitives & Hardened Helpers
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedSignedIn() &&
+        request.auth.token.email == 'sdalrasyid24@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 64 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // =========================================================================
+
+    function isValidAdminRecord(data, adminId) {
+      return data.keys().hasAll(['uid', 'role', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == adminId &&
+        data.role is string &&
+        data.role == 'admin' &&
+        isValidId(data.createdBy) &&
+        data.createdBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidQuizPack(data, packId) {
+      return data.keys().hasAll([
+          'id', 'title', 'subtitle', 'badge', 'themeColor',
+          'questionCount', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subtitle', 'badge', 'themeColor',
+          'questionCount', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        data.id == packId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 240 &&
+        data.badge is string && data.badge.size() >= 1 && data.badge.size() <= 60 &&
+        data.themeColor is string && data.themeColor.size() >= 1 && data.themeColor.size() <= 40 &&
+        data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 200 &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOptionItem(item) {
+      return item is string && item.size() >= 1 && item.size() <= 200;
+    }
+
+    function isValidWordItem(item) {
+      return item is string && item.size() >= 1 && item.size() <= 80;
+    }
+
+    function isValidOptionsForType(data) {
+      return (
+        data.type == 'mcq' &&
+        data.options is list &&
+        data.options.size() == 4 &&
+        isValidOptionItem(data.options[0]) &&
+        isValidOptionItem(data.options[1]) &&
+        isValidOptionItem(data.options[2]) &&
+        isValidOptionItem(data.options[3]) &&
+        data.correct is int && data.correct >= 0 && data.correct <= 3 &&
+        data.words is list && data.words.size() == 0
+      ) || (
+        data.type == 'tf' &&
+        data.options is list &&
+        data.options.size() == 2 &&
+        isValidOptionItem(data.options[0]) &&
+        isValidOptionItem(data.options[1]) &&
+        data.correct is int && data.correct >= 0 && data.correct <= 1 &&
+        data.words is list && data.words.size() == 0
+      ) || (
+        data.type == 'arrange' &&
+        data.options is list &&
+        data.options.size() == 0 &&
+        data.correct is int && data.correct == 0 &&
+        data.words is list &&
+        data.words.size() >= 2 &&
+        data.words.size() <= 12 &&
+        isValidWordItem(data.words[0]) &&
+        isValidWordItem(data.words[1]) &&
+        (data.words.size() <= 2 || isValidWordItem(data.words[2])) &&
+        (data.words.size() <= 3 || isValidWordItem(data.words[3])) &&
+        (data.words.size() <= 4 || isValidWordItem(data.words[4])) &&
+        (data.words.size() <= 5 || isValidWordItem(data.words[5])) &&
+        (data.words.size() <= 6 || isValidWordItem(data.words[6])) &&
+        (data.words.size() <= 7 || isValidWordItem(data.words[7])) &&
+        (data.words.size() <= 8 || isValidWordItem(data.words[8])) &&
+        (data.words.size() <= 9 || isValidWordItem(data.words[9])) &&
+        (data.words.size() <= 10 || isValidWordItem(data.words[10])) &&
+        (data.words.size() <= 11 || isValidWordItem(data.words[11]))
+      );
+    }
+
+    function isValidQuizQuestion(data, packId, questionId) {
+      return data.keys().hasAll([
+          'id', 'packId', 'orderIndex', 'type', 'topic', 'question', 'arabic',
+          'options', 'correct', 'words', 'explanation', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'packId', 'orderIndex', 'type', 'topic', 'question', 'arabic',
+          'options', 'correct', 'words', 'explanation', 'ownerId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidShortId(data.id) &&
+        data.id == questionId &&
+        isValidShortId(data.packId) &&
+        data.packId == packId &&
+        data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 500 &&
+        data.type is string && data.type in ['mcq', 'tf', 'arrange'] &&
+        data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120 &&
+        data.question is string && data.question.size() >= 1 && data.question.size() <= 500 &&
+        data.arabic is string && data.arabic.size() >= 0 && data.arabic.size() <= 500 &&
+        data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 1000 &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidOptionsForType(data);
+    }
+
+    // =========================================================================
+    // Collection: /admins/{adminId}
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isVerifiedSignedIn() &&
+        isValidId(adminId) &&
+        (request.auth.uid == adminId || isBootstrappedAdmin());
+
+      allow list: if isBootstrappedAdmin();
+
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRecord(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        adminId != request.auth.uid;
+    }
+
+    // =========================================================================
+    // Collection: /quizPacks/{packId}
+    // =========================================================================
+    match /quizPacks/{packId} {
+      allow get: if isVerifiedSignedIn() &&
+        isValidShortId(packId) &&
+        isAdmin();
+
+      allow list: if isBootstrappedAdmin() || (
+        isVerifiedSignedIn() &&
+        resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isVerifiedSignedIn() &&
+        isValidShortId(packId) &&
+        isValidQuizPack(incoming(), packId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isVerifiedSignedIn() &&
+        isValidShortId(packId) &&
+        isValidQuizPack(incoming(), packId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subtitle', 'badge', 'themeColor', 'questionCount', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedSignedIn() &&
+        isValidShortId(packId) &&
+        isAdmin();
+
+      // =======================================================================
+      // Subcollection: /quizPacks/{packId}/questions/{questionId}
+      // =======================================================================
+      match /questions/{questionId} {
+        allow get: if isVerifiedSignedIn() &&
+          isValidShortId(packId) &&
+          isValidShortId(questionId) &&
+          exists(/databases/$(database)/documents/quizPacks/$(packId)) &&
+          isAdmin();
+
+        allow list: if isBootstrappedAdmin() || (
+          isVerifiedSignedIn() &&
+          resource.data.ownerId == request.auth.uid
+        );
+
+        allow create: if isVerifiedSignedIn() &&
+          isValidShortId(packId) &&
+          isValidShortId(questionId) &&
+          isValidQuizQuestion(incoming(), packId, questionId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/quizPacks/$(packId)) &&
+          getAfter(/databases/$(database)/documents/quizPacks/$(packId)).data.id == packId;
+
+        allow update: if isVerifiedSignedIn() &&
+          isValidShortId(packId) &&
+          isValidShortId(questionId) &&
+          isValidQuizQuestion(incoming(), packId, questionId) &&
+          incoming().id == existing().id &&
+          incoming().packId == existing().packId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              isAdmin() &&
+              exists(/databases/$(database)/documents/quizPacks/$(packId)) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'orderIndex', 'type', 'topic', 'question', 'arabic',
+                'options', 'correct', 'words', 'explanation', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerifiedSignedIn() &&
+          isValidShortId(packId) &&
+          isValidShortId(questionId) &&
+          isAdmin() &&
+          exists(/databases/$(database)/documents/quizPacks/$(packId));
+      }
+    }
+  }
+}
