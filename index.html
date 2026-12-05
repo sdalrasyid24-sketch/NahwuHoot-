@@ -1464,7 +1464,7 @@
         if (!Array.isArray(answer) || answer.length !== expected.length) return false;
         return answer.every((word, idx) => word === expected[idx]);
       }
-      return answer === qObj.correct;
+      return Number(answer) === Number(qObj.correct);
     }
 
     function getCorrectAnswerDisplay(qObj) {
@@ -2011,6 +2011,7 @@
       App.room.questionStartTime = Date.now();
       App.room.players.forEach(p => {
         p.currentAnswer = null;
+        p.answeredQIndex = -1;
         p.lastDelta = 0;
         p.lastBasePoints = 0;
         p.lastStreakBonus = 0;
@@ -2067,6 +2068,7 @@
 
       const currentQ = App.room.questions[qIndex];
       player.currentAnswer = answerPayload;
+      player.answeredQIndex = qIndex;
       player.answerTimeLeft = App.room.timeLeft;
 
       if (isAnswerCorrect(currentQ, answerPayload)) {
@@ -2113,13 +2115,16 @@
       clearTimers();
       App.room.phase = 'LEADERBOARD';
 
-      // Reset streak bagi yang tidak sempat menjawab
+      // Reset streak bagi yang tidak sempat menjawab & pertahankan answeredQIndex bagi yang menjawab
       App.room.players.forEach(p => {
         if (p.currentAnswer === null) {
           p.streak = 0;
           p.lastDelta = 0;
           p.lastBasePoints = 0;
           p.lastStreakBonus = 0;
+          p.answeredQIndex = -1;
+        } else {
+          p.answeredQIndex = App.room.currentQIndex;
         }
       });
 
@@ -2754,8 +2759,16 @@
         }
       } else if (App.room.phase === 'LEADERBOARD') {
         if (prevPhase !== 'LEADERBOARD') {
+          const qObj = App.room.questions[App.room.currentQIndex];
           const meObj = App.room.players.find(p => p.id === App.me.id);
-          if (meObj && meObj.lastDelta > 0) SoundFX.correct();
+          const effectiveAnswer = (meObj && meObj.currentAnswer !== null)
+            ? meObj.currentAnswer
+            : (App.me.answeredQIndex === App.room.currentQIndex ? App.me.selectedOption : null);
+          const isRight = Boolean(
+            (meObj && meObj.lastDelta > 0) ||
+            isAnswerCorrect(qObj, effectiveAnswer)
+          );
+          if (isRight) SoundFX.correct();
           else SoundFX.wrong();
           App.screen = 'PLAYER_RESULT';
           render();
@@ -4164,15 +4177,25 @@
       const qObj = App.room.questions[App.room.currentQIndex];
       const qType = getQuestionType(qObj);
       const meObj = App.room.players.find(p => p.id === App.me.id);
-      const isCorrect = meObj && isAnswerCorrect(qObj, meObj.currentAnswer);
+      const effectiveAnswer = (meObj && meObj.currentAnswer !== null)
+        ? meObj.currentAnswer
+        : (App.me.answeredQIndex === App.room.currentQIndex ? App.me.selectedOption : null);
+      const isCorrect = Boolean(
+        (meObj && meObj.lastDelta > 0) ||
+        isAnswerCorrect(qObj, effectiveAnswer)
+      );
       const sorted = getSortedPlayers();
       const myRank = sorted.findIndex(p => p.id === App.me.id) + 1;
       const abovePlayer = myRank > 1 ? sorted[myRank - 2] : null;
       const secondPlayer = myRank === 1 && sorted.length > 1 ? sorted[1] : null;
       const correctDisplay = getCorrectAnswerDisplay(qObj);
-      const myArrangeText = qType === 'arrange' && meObj && Array.isArray(meObj.currentAnswer) ? meObj.currentAnswer.join(' ') : '';
+      const myArrangeText = qType === 'arrange' && Array.isArray(effectiveAnswer) ? effectiveAnswer.join(' ') : '';
       const basePts = meObj && typeof meObj.lastBasePoints === 'number' ? meObj.lastBasePoints : 0;
       const streakPts = meObj && typeof meObj.lastStreakBonus === 'number' ? meObj.lastStreakBonus : 0;
+      const earnedPts = meObj && typeof meObj.lastDelta === 'number' ? meObj.lastDelta : 0;
+      const deltaLabel = isCorrect
+        ? (earnedPts > 0 ? `+${earnedPts.toLocaleString('id-ID')} Poin` : 'Menghitung poin...')
+        : '+0 Poin';
 
       let rankContextText = '';
       if (myRank === 1 && secondPlayer && meObj) {
@@ -4196,7 +4219,7 @@
             <div class="text-4xl sm:text-5xl mb-1.5">${isCorrect ? '🎉' : '😅'}</div>
             <h2 class="text-2xl sm:text-3xl font-black ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}">${isCorrect ? 'Jawaban Benar!' : 'Belum Tepat'}</h2>
             <p class="text-base sm:text-lg font-extrabold mt-1 tabular-nums ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
-              ${isCorrect ? `+${meObj.lastDelta.toLocaleString('id-ID')} Poin` : '+0 Poin'} · Total ${(meObj ? meObj.score : 0).toLocaleString('id-ID')} pts
+              ${deltaLabel} · Total ${(meObj ? meObj.score : 0).toLocaleString('id-ID')} pts
             </p>
             ${isCorrect && basePts > 0 ? `
               <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold tabular-nums">
