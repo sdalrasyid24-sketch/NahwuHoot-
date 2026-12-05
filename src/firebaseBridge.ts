@@ -597,6 +597,7 @@ class NahwuFirebaseBridge {
   private activeLiveRoomCreatedPins = new Set<string>();
   private liveRoomHostSecrets = new Map<string, { hostUid: string; hostKey: string }>();
   private liveWriteQueue: Promise<unknown> = Promise.resolve();
+  private packWriteQueue: Promise<unknown> = Promise.resolve();
   private statusListeners: Array<(status: FirebaseSyncStatus) => void> = [];
   private packsCallback: ((packId: string, questions: AppQuestion[]) => void) | null = null;
   private defaultPacksRef: Record<string, AppPack> | null = null;
@@ -712,8 +713,8 @@ class NahwuFirebaseBridge {
     this.updateStatus({ syncing: true, error: null });
 
     try {
-      // Seed missing packs atomically so Firestore immediately holds all 72 questions
-      await this.seedMissingPacks(defaultPacks, user.uid);
+      // Seed missing packs & backfill missing default questions (up to 25/pack) atomically
+      await this.enqueuePackWrite(() => this.seedMissingPacks(defaultPacks, user.uid));
 
       // Attach real-time listeners per pack subcollection
       const packIds = Object.keys(defaultPacks);
@@ -766,11 +767,112 @@ class NahwuFirebaseBridge {
     }
 
     for (const [packId, pack] of Object.entries(defaultPacks)) {
-      if (existingPackIds.has(packId)) {
-        continue;
+      if (!existingPackIds.has(packId)) {
+        await this.seedSinglePackAtomic(pack, ownerUid);
+      } else {
+        await this.upgradePackWithMissingDefaults(pack, ownerUid);
       }
-      await this.seedSinglePackAtomic(pack, ownerUid);
     }
+  }
+
+  private async upgradePackWithMissingDefaults(pack: AppPack, ownerUid: string): Promise<void> {
+    const packId = sanitizeId(pack.id, 64, 'pack');
+    const questionsPath = `quizPacks/${packId}/questions`;
+    const defaultQuestions = Array.isArray(pack.questions) ? pack.questions.slice(0, 200) : [];
+    if (defaultQuestions.length === 0) return;
+
+    let existingDocs: Array<{ id: string; orderIndex: number }> = [];
+    try {
+      const snap = await getDocs(collection(db, 'quizPacks', packId, 'questions'));
+      existingDocs = snap.docs.map((d) => ({
+        id: d.id,
+        orderIndex: typeof d.data().orderIndex === 'number' ? d.data().orderIndex : 0,
+      }));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, questionsPath);
+      return;
+    }
+
+    // Jika paket di database sudah memiliki jumlah soal >= default (mis. sudah 25 soal), lewati
+    if (existingDocs.length >= defaultQuestions.length) {
+      return;
+    }
+
+    const existingIds = new Set(existingDocs.map((d) => d.id));
+    const missingEntries: Array<{ qId: string; q: AppQuestion; orderIndex: number }> = [];
+
+    defaultQuestions.forEach((q, idx) => {
+      const qId = sanitizeId(q.id || `${packId}_q${idx + 1}`, 64, 'q');
+      if (!existingIds.has(qId)) {
+        missingEntries.push({ qId, q, orderIndex: idx });
+      }
+    });
+
+    if (missingEntries.length === 0) return;
+
+    const batch = writeBatch(db);
+    const packRef = doc(db, 'quizPacks', packId);
+    const newTotal = existingDocs.length + missingEntries.length;
+
+    batch.update(packRef, buildPackUpdatePayload(pack, newTotal));
+    missingEntries.forEach(({ qId, q, orderIndex }) => {
+      const qRef = doc(db, 'quizPacks', packId, 'questions', qId);
+      batch.set(
+        qRef,
+        buildQuestionCreatePayload(packId, qId, q, orderIndex, pack.badge, ownerUid)
+      );
+    });
+
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `quizPacks/${packId}`);
+    }
+  }
+
+  private enqueuePackWrite<T>(task: () => Promise<T>): Promise<T> {
+    const next = this.packWriteQueue.then(task, task);
+    this.packWriteQueue = next.then(
+      () => undefined,
+      () => undefined
+    );
+    return next;
+  }
+
+  async syncAllPacksToDatabase(
+    packs: Record<string, AppPack>
+  ): Promise<{ packCount: number; questionCount: number }> {
+    return this.enqueuePackWrite(async () => {
+      const user = auth.currentUser;
+      if (!user) {
+        throw new Error('Silakan hubungkan akun Google Admin Firebase terlebih dahulu.');
+      }
+
+      this.updateStatus({ syncing: true, error: null });
+      let packCount = 0;
+      let questionCount = 0;
+
+      try {
+        for (const pack of Object.values(packs)) {
+          const list = Array.isArray(pack.questions) ? pack.questions.slice(0, 200) : [];
+          await this.resetPackToDefault(pack, list);
+          packCount++;
+          questionCount += list.length;
+        }
+        this.updateStatus({
+          connected: true,
+          syncing: false,
+          seeded: true,
+          error: null,
+          lastSyncedAt: Date.now(),
+        });
+        return { packCount, questionCount };
+      } catch (err) {
+        const msg = extractReadableError(err);
+        this.updateStatus({ syncing: false, error: msg });
+        throw new Error(msg);
+      }
+    });
   }
 
   private async seedSinglePackAtomic(pack: AppPack, ownerUid: string): Promise<void> {

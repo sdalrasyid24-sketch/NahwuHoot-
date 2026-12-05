@@ -1375,9 +1375,37 @@
       }
       try {
         const user = await fb.signInWithGoogle();
-        showToast(`Firebase terhubung (${user.email || 'Google'}). Menyinkronkan soal ke Cloud Firestore...`, 'success');
+        showToast(`Firebase terhubung (${user.email || 'Google'}). Menyinkronkan 25 soal/paket ke database...`, 'success');
       } catch (err) {
         showToast(err && err.message ? err.message : 'Gagal login Google untuk Firebase.', 'error');
+      }
+    }
+
+    async function syncAllPacksToDatabaseUI() {
+      SoundFX.click();
+      const fb = window.NahwuFirebase || await waitForFirebaseBridge(2500);
+      if (!fb) {
+        showToast('Modul Firebase belum siap, coba sesaat lagi.', 'warn');
+        return;
+      }
+      const packsSnapshot = JSON.parse(JSON.stringify(QUIZ_PACKS));
+      try {
+        if (!App.firebase || !App.firebase.connected || !App.firebase.user) {
+          await fb.signInWithGoogle();
+        }
+        const totalLocalQ = Object.values(packsSnapshot).reduce((acc, p) => acc + (p.questions ? p.questions.length : 0), 0);
+        showToast(`Menyinkronkan ${Object.keys(packsSnapshot).length} paket (${totalLocalQ} soal) ke database Firebase...`, 'info');
+        const res = await fb.syncAllPacksToDatabase(packsSnapshot);
+        Object.keys(packsSnapshot).forEach(packId => {
+          if (QUIZ_PACKS[packId]) {
+            QUIZ_PACKS[packId].questions = packsSnapshot[packId].questions;
+          }
+        });
+        savePacksToStorage();
+        showToast(`Berhasil! ${res.packCount} paket (${res.questionCount} soal) tersinkron ke database Cloud Firestore.`, 'success');
+        render();
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Gagal menyinkronkan soal ke database.', 'error');
       }
     }
 
@@ -1395,6 +1423,7 @@
 
     function renderFirebaseSyncCard() {
       const fb = App.firebase || { connected: false, syncing: false, user: null, error: null };
+      const totalLocalQ = Object.values(QUIZ_PACKS).reduce((acc, p) => acc + (p.questions ? p.questions.length : 0), 0);
       if (fb.connected && fb.user) {
         return `
           <div class="rounded-2xl p-3.5 sm:p-4 bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
@@ -1406,13 +1435,18 @@
                   ${fb.syncing ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Menyinkronkan...</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 text-[10px] font-extrabold">Tersinkron</span>'}
                 </div>
                 <p class="text-[11px] text-emerald-800/85 truncate">
-                  Akun: <strong>${escapeHtml(fb.user.email || fb.user.displayName || 'Admin Google')}</strong> • Soal &amp; PIN Lobi tersinkron lintas perangkat (siap Vercel &amp; HP).
+                  Akun: <strong>${escapeHtml(fb.user.email || fb.user.displayName || 'Admin Google')}</strong> • ${totalLocalQ} soal (4 paket) &amp; PIN Lobi tersinkron ke Cloud Firestore.
                 </p>
               </div>
             </div>
-            <button type="button" onclick="disconnectFirebaseGoogle()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold transition shrink-0">
-              Putuskan
-            </button>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" onclick="syncAllPacksToDatabaseUI()" ${fb.syncing ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm disabled:opacity-60">
+                ${fb.syncing ? 'Menyinkronkan...' : '⬆️ Sinkronkan Semua Soal'}
+              </button>
+              <button type="button" onclick="disconnectFirebaseGoogle()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold transition">
+                Putuskan
+              </button>
+            </div>
           </div>
           ${fb.error ? `
             <div class="rounded-2xl p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
@@ -1429,12 +1463,12 @@
             <div class="min-w-0">
               <p class="text-xs sm:text-sm font-black text-emerald-950">Live Room &amp; PIN Otomatis Aktif di Cloud</p>
               <p class="text-[11px] text-emerald-800/90">
-                Mahasiswa di HP bisa langsung masuk pakai PIN di atas tanpa login Google. Login Google di samping bersifat opsional khusus untuk menyinkronkan edit Bank Soal ke akun Admin.
+                Klik tombol di samping untuk login Admin Google dan menyinkronkan seluruh ${totalLocalQ} soal (25 soal/paket) ke database Cloud Firestore.
               </p>
             </div>
           </div>
-          <button type="button" onclick="connectFirebaseGoogle()" ${fb.syncing ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold transition shadow-sm shrink-0 disabled:opacity-60">
-            ${fb.syncing ? 'Menghubungkan...' : '☁️ Sinkron Bank Soal (Opsional)'}
+          <button type="button" onclick="syncAllPacksToDatabaseUI()" ${fb.syncing ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm shrink-0 disabled:opacity-60">
+            ${fb.syncing ? 'Menyinkronkan...' : '☁️ Sinkronkan Soal ke Database'}
           </button>
         </div>
         ${fb.error ? `
@@ -4672,6 +4706,9 @@
               <p class="text-xs sm:text-sm text-slate-500">Mendukung soal Pilihan Ganda, Benar/Salah, dan Menyusun Kalimat. Soal tersimpan di Cloud Firestore Firebase saat terhubung.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="syncAllPacksToDatabaseUI()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm">
+                ☁️ Sinkronkan ke Database
+              </button>
               <button onclick="editorResetPack()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition">
                 ↺ Reset Bawaan
               </button>
