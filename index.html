@@ -128,9 +128,113 @@
       animation: floatSlow 2.6s ease-in-out infinite;
     }
 
+    /* Animasi kejar-kejaran (overtake) Live Leaderboard */
+    .lb-race-row {
+      will-change: transform;
+      position: relative;
+    }
+    .lb-climb-glow {
+      box-shadow: 0 12px 26px -6px rgba(16, 185, 129, 0.35), 0 0 0 2px rgba(16, 185, 129, 0.55) !important;
+      background-color: #ecfdf5 !important;
+    }
+    .lb-drop-shift {
+      opacity: 0.9;
+    }
+
+    /* Animasi Feedback Benar & Salah Peserta */
+    @keyframes correctCardPop {
+      0% { opacity: 0; transform: scale(0.88) translateY(10px); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      45% { opacity: 1; transform: scale(1.03) translateY(-2px); box-shadow: 0 0 0 14px rgba(16, 185, 129, 0.18); }
+      75% { transform: scale(0.99) translateY(0); box-shadow: 0 0 0 22px rgba(16, 185, 129, 0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.22); }
+    }
+    .animate-correct-card {
+      animation: correctCardPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes correctIconCelebrate {
+      0% { transform: scale(0.4) rotate(-18deg); opacity: 0; }
+      45% { transform: scale(1.22) rotate(10deg); opacity: 1; }
+      70% { transform: scale(0.94) rotate(-6deg); }
+      85% { transform: scale(1.06) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-correct-icon {
+      display: inline-flex;
+      animation: correctIconCelebrate 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes pointsPop {
+      0% { opacity: 0; transform: scale(0.6) translateY(10px); }
+      60% { opacity: 1; transform: scale(1.12) translateY(-3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-points-pop {
+      display: inline-block;
+      animation: pointsPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+
+    @keyframes sparkleTwinkle {
+      0%, 100% { opacity: 0.3; transform: scale(0.75) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.18) rotate(18deg); }
+    }
+    .animate-sparkle {
+      animation: sparkleTwinkle 1.4s ease-in-out infinite;
+    }
+
+    @keyframes wrongCardShake {
+      0% { transform: translateX(0); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+      14% { transform: translateX(-11px) rotate(-0.8deg); box-shadow: 0 0 0 10px rgba(244, 63, 94, 0.22); }
+      28% { transform: translateX(10px) rotate(0.8deg); }
+      42% { transform: translateX(-8px) rotate(-0.5deg); }
+      56% { transform: translateX(7px) rotate(0.5deg); box-shadow: 0 0 0 18px rgba(244, 63, 94, 0); }
+      72% { transform: translateX(-4px); }
+      86% { transform: translateX(3px); }
+      100% { transform: translateX(0) rotate(0deg); box-shadow: 0 8px 20px -6px rgba(244, 63, 94, 0.18); }
+    }
+    .animate-wrong-card {
+      animation: wrongCardShake 0.62s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+    }
+
+    @keyframes wrongIconWobble {
+      0% { transform: scale(0.75) rotate(0deg); }
+      20% { transform: scale(1.1) rotate(-14deg); }
+      42% { transform: scale(1.06) rotate(13deg); }
+      64% { transform: scale(1.02) rotate(-8deg); }
+      82% { transform: scale(1) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-wrong-icon {
+      display: inline-flex;
+      animation: wrongIconWobble 0.65s ease-out forwards;
+    }
+
+    #feedback-flash-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      opacity: 0;
+      transition: opacity 0.35s ease-out;
+    }
+    #feedback-flash-overlay.flash-correct {
+      background: radial-gradient(circle at 50% 35%, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 55%, rgba(5, 150, 105, 0.34) 100%);
+      opacity: 1;
+    }
+    #feedback-flash-overlay.flash-wrong {
+      background: radial-gradient(circle at 50% 40%, rgba(244, 63, 94, 0.14) 0%, rgba(225, 29, 72, 0.06) 55%, rgba(225, 29, 72, 0.32) 100%);
+      opacity: 1;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .animate-pop, .animate-float, .podium-1, .podium-2, .podium-3 {
+      .animate-pop, .animate-float, .podium-1, .podium-2, .podium-3,
+      .animate-correct-card, .animate-correct-icon, .animate-points-pop,
+      .animate-sparkle, .animate-wrong-card, .animate-wrong-icon {
         animation: none !important;
+      }
+      .lb-race-row {
+        transition: none !important;
+        transform: none !important;
       }
     }
 
@@ -160,7 +264,10 @@
 </head>
 <body class="bg-pattern flex flex-col min-h-[100dvh] selection:bg-teal-600 selection:text-white">
 
-  <!-- Canvas Confetti untuk Podium Juara -->
+  <!-- Overlay Kilatan Feedback Benar / Salah -->
+  <div id="feedback-flash-overlay" aria-hidden="true"></div>
+
+  <!-- Canvas Confetti untuk Podium Juara & Feedback Jawaban -->
   <canvas id="confetti-canvas"></canvas>
 
   <!-- Toast Notification Container (pengganti alert()) -->
@@ -1129,44 +1236,150 @@
     ];
 
     /* ============================================================================
-     * 3. MESIN SUARA (TONE.JS) — AMAN DENGAN TRY/CATCH
+     * 3. MESIN SUARA (WEB AUDIO API + TONE.JS) — OTOMATIS UNLOCK DI HP & DESKTOP
      * ============================================================================ */
+    const NOTE_FREQ_MAP = {
+      F2: 87.31, A2: 110.0, B2: 123.47,
+      C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, G3: 196.0, B3: 246.94,
+      C4: 261.63, D4: 293.66, Eb4: 311.13, E4: 329.63, G4: 392.0, A4: 440.0,
+      C5: 523.25, E5: 659.25, G5: 783.99, A5: 880.0, B5: 987.77,
+      C6: 1046.5, E6: 1318.51, G6: 1567.98
+    };
+
     const SoundFX = {
       enabled: true,
       synth: null,
+      ctx: null,
+      unlocked: false,
+      getAudioCtx() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        } catch (e) {
+          return null;
+        }
+      },
+      unlock() {
+        this.unlocked = true;
+        this.init();
+      },
       init() {
         try {
+          this.getAudioCtx();
           if (!this.synth && window.Tone) {
             this.synth = new Tone.PolySynth(Tone.Synth, {
               oscillator: { type: 'triangle' },
-              envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+              envelope: { attack: 0.015, decay: 0.14, sustain: 0.12, release: 0.35 }
             }).toDestination();
-            this.synth.volume.value = -8;
+            this.synth.volume.value = -7;
           }
-          if (window.Tone && Tone.context.state !== 'running') {
+          if (window.Tone && Tone.context && Tone.context.state !== 'running') {
             Tone.start().catch(() => {});
           }
         } catch (e) {}
+      },
+      playNativeTone(freq, startOffset = 0, duration = 0.16, type = 'triangle', gainPeak = 0.18, slideToFreq = null) {
+        const ctx = this.getAudioCtx();
+        if (!ctx) return false;
+        try {
+          const now = ctx.currentTime + startOffset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideToFreq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.03);
+          return true;
+        } catch (e) {
+          return false;
+        }
       },
       play(notes, dur = '16n', spacing = 0.08) {
         if (!this.enabled) return;
         try {
           this.init();
-          if (!this.synth) return;
-          const now = Tone.now();
+          if (this.synth && window.Tone && Tone.context && Tone.context.state === 'running') {
+            const now = Tone.now();
+            notes.forEach((n, idx) => {
+              this.synth.triggerAttackRelease(n, dur, now + idx * spacing);
+            });
+            return;
+          }
+          const secDur = dur === '32n' ? 0.06 : dur === '8n' ? 0.2 : 0.12;
           notes.forEach((n, idx) => {
-            this.synth.triggerAttackRelease(n, dur, now + idx * spacing);
+            const freq = NOTE_FREQ_MAP[n] || 440;
+            this.playNativeTone(freq, idx * spacing, secDur, 'triangle', 0.14);
           });
+        } catch (e) {}
+      },
+      vibrate(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
         } catch (e) {}
       },
       join() { this.play(['C5', 'E5', 'G5'], '16n', 0.06); },
       start() { this.play(['C4', 'E4', 'G4', 'C5'], '8n', 0.09); },
       click() { this.play(['A4'], '32n', 0.03); },
       tick() { this.play(['G5'], '32n', 0.02); },
-      correct() { this.play(['C5', 'E5', 'G5', 'C6'], '16n', 0.07); },
-      wrong() { this.play(['E3', 'C3'], '8n', 0.12); },
+      correct() {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([40, 35, 80]);
+        // Fanfare ceria khas kuis: arpeggio naik cepat + akor kilau meriah
+        const ctx = this.getAudioCtx();
+        if (ctx) {
+          this.playNativeTone(NOTE_FREQ_MAP.C5, 0.00, 0.14, 'triangle', 0.20);
+          this.playNativeTone(NOTE_FREQ_MAP.E5, 0.07, 0.14, 'triangle', 0.20);
+          this.playNativeTone(NOTE_FREQ_MAP.G5, 0.14, 0.16, 'triangle', 0.22);
+          this.playNativeTone(NOTE_FREQ_MAP.C6, 0.22, 0.36, 'triangle', 0.24);
+          this.playNativeTone(NOTE_FREQ_MAP.E6, 0.24, 0.34, 'sine', 0.14);
+          this.playNativeTone(NOTE_FREQ_MAP.G6, 0.27, 0.32, 'sine', 0.11);
+          return;
+        }
+        this.play(['C5', 'E5', 'G5', 'C6', 'E6'], '16n', 0.065);
+      },
+      wrong() {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([100, 45, 110]);
+        // Efek buzzer/wah-wah turun lembut khas jawaban salah
+        const ctx = this.getAudioCtx();
+        if (ctx) {
+          this.playNativeTone(NOTE_FREQ_MAP.Eb4, 0.00, 0.16, 'sawtooth', 0.09, NOTE_FREQ_MAP.D4);
+          this.playNativeTone(NOTE_FREQ_MAP.Eb3, 0.00, 0.18, 'triangle', 0.15, NOTE_FREQ_MAP.D3);
+          this.playNativeTone(NOTE_FREQ_MAP.D4, 0.17, 0.32, 'sawtooth', 0.085, NOTE_FREQ_MAP.B3 * 0.92);
+          this.playNativeTone(NOTE_FREQ_MAP.C3, 0.17, 0.34, 'triangle', 0.17, NOTE_FREQ_MAP.A2);
+          return;
+        }
+        this.play(['Eb4', 'D4', 'B3'], '8n', 0.12);
+      },
       podium() { this.play(['C5', 'E5', 'G5', 'A5', 'G5', 'C6'], '8n', 0.11); }
     };
+
+    // Otomatis aktifkan mesin audio pada sentuhan/klik pertama agar suara selalu muncul di HP
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (!SoundFX.unlocked || (SoundFX.ctx && SoundFX.ctx.state === 'suspended')) {
+          SoundFX.unlock();
+        }
+      }, { passive: true });
+    });
 
     function toggleSound() {
       SoundFX.enabled = !SoundFX.enabled;
@@ -1373,9 +1586,14 @@
         selectedType: 'mcq' // 'mcq' | 'tf' | 'arrange'
       },
 
-      // Timers
+      // Timers & Animasi Leaderboard
       timerInterval: null,
-      botTimeouts: []
+      botTimeouts: [],
+      lastFeedbackRoundKey: '',
+      lbAnim: {
+        animatedRoundKey: '',
+        raceTimeout: null
+      }
     };
 
     /* ============================================================================
@@ -2018,6 +2236,11 @@
         p.answerTimeLeft = 0;
       });
 
+      App.lbAnim.animatedRoundKey = '';
+      if (App.lbAnim.raceTimeout) {
+        clearTimeout(App.lbAnim.raceTimeout);
+        App.lbAnim.raceTimeout = null;
+      }
       App.screen = 'HOST_QUESTION';
       syncRoomToAll({ cloud: true });
       render();
@@ -2751,6 +2974,12 @@
           App.me.answeredQIndex = -1;
           App.me.selectedOption = null;
           App.me.arrangeSelection = [];
+          App.lastFeedbackRoundKey = '';
+          App.lbAnim.animatedRoundKey = '';
+          if (App.lbAnim.raceTimeout) {
+            clearTimeout(App.lbAnim.raceTimeout);
+            App.lbAnim.raceTimeout = null;
+          }
           SoundFX.start();
           App.screen = 'PLAYER_QUESTION';
           render();
@@ -2759,17 +2988,6 @@
         }
       } else if (App.room.phase === 'LEADERBOARD') {
         if (prevPhase !== 'LEADERBOARD') {
-          const qObj = App.room.questions[App.room.currentQIndex];
-          const meObj = App.room.players.find(p => p.id === App.me.id);
-          const effectiveAnswer = (meObj && meObj.currentAnswer !== null)
-            ? meObj.currentAnswer
-            : (App.me.answeredQIndex === App.room.currentQIndex ? App.me.selectedOption : null);
-          const isRight = Boolean(
-            (meObj && meObj.lastDelta > 0) ||
-            isAnswerCorrect(qObj, effectiveAnswer)
-          );
-          if (isRight) SoundFX.correct();
-          else SoundFX.wrong();
           App.screen = 'PLAYER_RESULT';
           render();
         }
@@ -2864,30 +3082,100 @@
         countEl.textContent = `${answeredCount} / ${totalCount} Menjawab`;
       }
 
-      // Perbarui Live Top-5 Sidebar secara real-time saat skor bertambah
-      const liveTopEl = document.getElementById('live-top5-sidebar');
+      // Perbarui Live Top-6 Sidebar secara real-time dengan animasi FLIP kejar-kejaran
+      const liveTopEl = document.getElementById('live-top6-sidebar');
       if (liveTopEl) {
-        liveTopEl.innerHTML = renderMiniTop5HTML();
+        const oldPositions = {};
+        liveTopEl.querySelectorAll('[data-mini-pid]').forEach(el => {
+          oldPositions[el.dataset.miniPid] = el.getBoundingClientRect().top;
+        });
+
+        liveTopEl.innerHTML = renderMiniTop6HTML();
+
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!prefersReduced && Object.keys(oldPositions).length > 0) {
+          const newRows = liveTopEl.querySelectorAll('[data-mini-pid]');
+          newRows.forEach(el => {
+            const pid = el.dataset.miniPid;
+            const newTop = el.getBoundingClientRect().top;
+            if (oldPositions[pid] !== undefined) {
+              const dy = oldPositions[pid] - newTop;
+              if (Math.abs(dy) > 2) {
+                el.style.transition = 'none';
+                el.style.transform = `translateY(${dy}px)`;
+                if (dy > 0) {
+                  el.style.zIndex = '15';
+                  el.classList.add('lb-climb-glow');
+                }
+                requestAnimationFrame(() => {
+                  requestAnimationFrame(() => {
+                    el.style.transition = 'transform 600ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 600ms ease';
+                    el.style.transform = 'translateY(0)';
+                    setTimeout(() => {
+                      el.style.zIndex = '';
+                      el.style.transition = '';
+                      el.classList.remove('lb-climb-glow');
+                    }, 650);
+                  });
+                });
+              }
+            }
+          });
+        }
       }
     }
 
     /* ============================================================================
-     * 11. KOMPONEN RENDER REUSABLE (TOP-5 LIVE, PODIUM 3 TERATAS, FULL LEADERBOARD)
+     * 11. KOMPONEN RENDER REUSABLE (TOP-6 LIVE + ANIMASI KEJAR-KEJARAN, PODIUM 3 TERATAS)
      * ============================================================================ */
-    function renderMiniTop5HTML() {
-      const top5 = getSortedPlayers().slice(0, 5);
-      if (top5.length === 0) return '<p class="text-xs text-slate-400">Belum ada peserta.</p>';
-      return top5.map((p, idx) => {
+    function computePreviousStandings(sortedAll) {
+      const rankById = {};
+      const scoreById = {};
+      if (!Array.isArray(sortedAll) || sortedAll.length === 0 || App.room.currentQIndex < 1) {
+        return { rankById, scoreById, prevMaxScore: 1000, hasHistory: false };
+      }
+
+      const prevList = sortedAll.map(p => {
+        const delta = Math.max(0, Number(p.lastDelta) || 0);
+        const prevScore = Math.max(0, (Number(p.score) || 0) - delta);
+        const prevCorrect = Math.max(0, (Number(p.correctCount) || 0) - (delta > 0 ? 1 : 0));
+        return {
+          id: p.id,
+          name: p.name || '',
+          prevScore,
+          prevCorrect
+        };
+      });
+
+      prevList.sort((a, b) => {
+        if (b.prevScore !== a.prevScore) return b.prevScore - a.prevScore;
+        if (b.prevCorrect !== a.prevCorrect) return b.prevCorrect - a.prevCorrect;
+        return a.name.localeCompare(b.name);
+      });
+
+      prevList.forEach((item, idx) => {
+        rankById[item.id] = idx + 1;
+        scoreById[item.id] = item.prevScore;
+      });
+
+      const prevMaxScore = Math.max(1000, prevList[0] ? prevList[0].prevScore : 1000);
+      return { rankById, scoreById, prevMaxScore, hasHistory: true };
+    }
+
+    function renderMiniTop6HTML() {
+      const top6 = getSortedPlayers().slice(0, 6);
+      if (top6.length === 0) return '<p class="text-xs text-slate-400">Belum ada peserta.</p>';
+      return top6.map((p, idx) => {
         const isMe = p.id === App.me.id;
-        const medals = ['🥇', '🥈', '🥉', '4', '5'];
+        const medals = ['🥇', '🥈', '🥉', '4', '5', '6'];
         return `
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl ${isMe ? 'bg-teal-50 border border-teal-400' : 'bg-slate-50 border border-slate-200/80'} transition-all">
+          <div data-mini-pid="${escapeHtml(p.id)}" class="lb-race-row flex items-center justify-between gap-2 px-3 py-2 rounded-xl ${isMe ? 'bg-teal-50 border border-teal-400' : 'bg-slate-50 border border-slate-200/80'}">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-6 text-center font-black text-xs ${idx < 3 ? 'text-base' : 'text-slate-500'}">${medals[idx]}</span>
               <span class="w-7 h-7 rounded-lg bg-gradient-to-br ${p.avatar.bg} flex items-center justify-center text-sm shrink-0">${p.avatar.emoji}</span>
               <span class="text-xs font-bold truncate text-slate-800">${escapeHtml(p.name)}${isMe ? ' (Anda)' : ''}</span>
             </div>
-            <div class="text-right shrink-0">
+            <div class="text-right shrink-0 tabular-nums">
               <span class="text-xs font-black text-teal-700">${p.score.toLocaleString('id-ID')}</span>
               ${p.currentAnswer !== null ? '<span class="ml-1 text-[10px] text-emerald-600 font-bold">✓</span>' : ''}
             </div>
@@ -2896,14 +3184,17 @@
       }).join('');
     }
 
-    function renderTop5LeaderboardCard() {
+    function renderTop6LeaderboardCard() {
       const sortedAll = getSortedPlayers();
-      const top5 = sortedAll.slice(0, 5);
-      const maxScore = Math.max(1000, top5[0] ? top5[0].score : 1000);
-      const medals = ['🥇', '🥈', '🥉', '#4', '#5'];
+      const top6 = sortedAll.slice(0, 6);
+      const maxScore = Math.max(1000, top6[0] ? top6[0].score : 1000);
+      const medals = ['🥇', '🥈', '🥉', '#4', '#5', '#6'];
+      const prev = computePreviousStandings(sortedAll);
 
       const myIndex = sortedAll.findIndex(p => p.id === App.me.id);
-      const myOutOfTop5 = App.role === 'PLAYER' && myIndex >= 5 ? sortedAll[myIndex] : null;
+      const myOutOfTop6 = App.role === 'PLAYER' && myIndex >= 6 ? sortedAll[myIndex] : null;
+      const myPrevRank = myOutOfTop6 && prev.hasHistory && prev.rankById[myOutOfTop6.id] ? prev.rankById[myOutOfTop6.id] : (myIndex + 1);
+      const myRankDiff = prev.hasHistory ? (myPrevRank - (myIndex + 1)) : 0;
       const playerAboveMe = myIndex > 0 ? sortedAll[myIndex - 1] : null;
 
       return `
@@ -2912,7 +3203,7 @@
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">🏆</span>
               <div>
-                <h3 class="text-lg sm:text-xl font-black text-slate-900">Live Leaderboard — 5 Teratas</h3>
+                <h3 class="text-lg sm:text-xl font-black text-slate-900">Live Leaderboard — 6 Teratas</h3>
                 <p class="text-xs text-slate-500 font-medium">Peringkat diperbarui real-time setelah soal #${App.room.currentQIndex + 1}</p>
               </div>
             </div>
@@ -2921,16 +3212,41 @@
             </span>
           </div>
 
-          <div class="space-y-2.5">
-            ${top5.map((p, idx) => {
+          <div id="racing-leaderboard-list" class="space-y-2.5 relative">
+            ${top6.map((p, idx) => {
               const isMe = p.id === App.me.id;
+              const newRank = idx + 1;
+              const prevRank = prev.hasHistory && prev.rankById[p.id] ? prev.rankById[p.id] : newRank;
+              const prevScore = prev.hasHistory && prev.scoreById[p.id] !== undefined ? prev.scoreById[p.id] : p.score;
+              const rankDiff = prev.hasHistory ? (prevRank - newRank) : 0;
+              const enteredTop6 = prev.hasHistory && prevRank > 6;
               const barPct = Math.max(8, Math.round((p.score / maxScore) * 100));
-              const hasBreakdown = p.lastDelta > 0 && typeof p.lastBasePoints === 'number' && p.lastBasePoints > 0;
+              const prevBarPct = Math.max(8, Math.round((prevScore / prev.prevMaxScore) * 100));
+
+              let moveBadge = '';
+              if (prev.hasHistory) {
+                if (enteredTop6) {
+                  moveBadge = `<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-black shrink-0">▲ +${rankDiff}</span>`;
+                } else if (rankDiff > 0) {
+                  moveBadge = `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black shrink-0">▲ +${rankDiff}</span>`;
+                } else if (rankDiff < 0) {
+                  moveBadge = `<span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black shrink-0">▼ ${Math.abs(rankDiff)}</span>`;
+                }
+              }
+
               return `
-                <div class="relative overflow-hidden rounded-2xl p-3 sm:p-3.5 border ${isMe ? 'border-teal-500 bg-teal-50/70' : 'border-slate-200 bg-slate-50/70'} animate-pop" style="animation-delay: ${idx * 70}ms">
-                  <div class="absolute inset-y-0 left-0 ${idx === 0 ? 'bg-amber-400/15' : 'bg-teal-500/10'} transition-all duration-700" style="width: ${barPct}%"></div>
+                <div class="lb-race-row relative overflow-hidden rounded-2xl p-3 sm:p-3.5 border ${isMe ? 'border-teal-500 bg-teal-50/75' : 'border-slate-200 bg-slate-50/80'}"
+                  data-player-id="${escapeHtml(p.id)}"
+                  data-new-idx="${idx}"
+                  data-prev-idx="${prevRank - 1}"
+                  data-rank-diff="${rankDiff}"
+                  data-prev-score="${prevScore}"
+                  data-new-score="${p.score}"
+                  data-prev-bar="${prevBarPct}"
+                  data-new-bar="${barPct}">
+                  <div class="lb-score-bar absolute inset-y-0 left-0 ${idx === 0 ? 'bg-amber-400/15' : 'bg-teal-500/10'}" style="width: ${barPct}%"></div>
                   <div class="relative flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <div class="w-9 h-9 rounded-xl ${idx === 0 ? 'bg-amber-400 text-amber-950' : idx === 1 ? 'bg-slate-200 text-slate-800' : idx === 2 ? 'bg-orange-200 text-orange-900' : 'bg-slate-200/80 text-slate-600'} font-black flex items-center justify-center text-sm shrink-0">
                         ${medals[idx]}
                       </div>
@@ -2939,20 +3255,22 @@
                       </div>
                       <div class="min-w-0">
                         <p class="font-extrabold text-sm sm:text-base text-slate-900 truncate flex items-center gap-1.5">
-                          ${escapeHtml(p.name)}
-                          ${isMe ? '<span class="px-2 py-0.5 text-[10px] rounded-full bg-teal-700 text-white font-black">ANDA</span>' : ''}
+                          <span class="truncate">${escapeHtml(p.name)}</span>
+                          ${isMe ? '<span class="px-2 py-0.5 text-[10px] rounded-full bg-teal-700 text-white font-black shrink-0">ANDA</span>' : ''}
+                          ${moveBadge}
                         </p>
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 font-medium">
-                          <span>Benar: ${p.correctCount}/${App.room.currentQIndex + 1}</span>
-                          ${p.streak >= 2 ? `<span class="text-amber-600 font-bold">🔥 Streak ${p.streak}</span>` : ''}
-                        </div>
+                        ${App.role === 'HOST' ? `
+                          <p class="text-xs text-slate-500 font-medium">
+                            Benar: ${p.correctCount}/${App.room.currentQIndex + 1}
+                          </p>
+                        ` : ''}
                       </div>
                     </div>
 
                     <div class="text-right shrink-0 tabular-nums">
-                      <p class="text-lg sm:text-xl font-black text-slate-900">${p.score.toLocaleString('id-ID')}</p>
+                      <p class="lb-score-num text-lg sm:text-xl font-black text-slate-900">${p.score.toLocaleString('id-ID')}</p>
                       ${p.lastDelta > 0
-                        ? `<p class="text-xs font-extrabold text-emerald-600">+${p.lastDelta} pts${hasBreakdown && p.lastStreakBonus > 0 ? ` <span class="text-[10px] text-amber-600 font-bold">(+${p.lastStreakBonus} 🔥)</span>` : ''}</p>`
+                        ? `<p class="text-xs font-extrabold text-emerald-600">+${p.lastDelta.toLocaleString('id-ID')} pts</p>`
                         : `<p class="text-xs font-bold text-slate-400">+0 pts</p>`}
                     </div>
                   </div>
@@ -2961,42 +3279,168 @@
             }).join('')}
           </div>
 
-          ${myOutOfTop5 ? `
+          ${myOutOfTop6 ? `
             <div class="rounded-2xl p-3 sm:p-3.5 border-2 border-teal-400 bg-teal-50/80 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-teal-700 text-white font-black flex items-center justify-center text-xs shrink-0">#${myIndex + 1}</span>
-                <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${myOutOfTop5.avatar.bg} flex items-center justify-center text-lg shrink-0">${myOutOfTop5.avatar.emoji}</span>
+                <span class="w-9 h-9 rounded-xl bg-gradient-to-br ${myOutOfTop6.avatar.bg} flex items-center justify-center text-lg shrink-0">${myOutOfTop6.avatar.emoji}</span>
                 <div class="min-w-0">
-                  <p class="font-extrabold text-xs sm:text-sm text-teal-950 truncate">Posisi Anda: #${myIndex + 1} dari ${sortedAll.length}</p>
-                  <p class="text-[11px] text-teal-700 font-semibold truncate">
-                    ${playerAboveMe ? `Selisih ${Math.max(1, playerAboveMe.score - myOutOfTop5.score).toLocaleString('id-ID')} pts ke #${myIndex}` : `Benar ${myOutOfTop5.correctCount}/${App.room.currentQIndex + 1}`}
+                  <p class="font-extrabold text-xs sm:text-sm text-teal-950 truncate flex items-center gap-1.5">
+                    <span>Posisi Anda: #${myIndex + 1} dari ${sortedAll.length}</span>
+                    ${myRankDiff > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">▲ +${myRankDiff}</span>` : myRankDiff < 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-black">▼ ${Math.abs(myRankDiff)}</span>` : ''}
                   </p>
+                  ${playerAboveMe && playerAboveMe.score > myOutOfTop6.score ? `
+                    <p class="text-[11px] text-teal-700 font-semibold truncate">
+                      Selisih ${(playerAboveMe.score - myOutOfTop6.score).toLocaleString('id-ID')} pts ke #${myIndex}
+                    </p>
+                  ` : ''}
                 </div>
               </div>
               <div class="text-right shrink-0 tabular-nums">
-                <p class="text-base font-black text-teal-950">${myOutOfTop5.score.toLocaleString('id-ID')}</p>
-                <p class="text-[11px] font-extrabold ${myOutOfTop5.lastDelta > 0 ? 'text-emerald-600' : 'text-slate-400'}">+${myOutOfTop5.lastDelta} pts</p>
+                <p class="text-base font-black text-teal-950">${myOutOfTop6.score.toLocaleString('id-ID')}</p>
+                <p class="text-[11px] font-extrabold ${myOutOfTop6.lastDelta > 0 ? 'text-emerald-600' : 'text-slate-400'}">+${myOutOfTop6.lastDelta.toLocaleString('id-ID')} pts</p>
               </div>
             </div>
           ` : ''}
-
-          <!-- Penjelasan Sistem Poin & Penentu Peringkat -->
-          <div class="rounded-2xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-[11px] sm:text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-3">
-            <div class="flex items-center gap-1.5">
-              <span>⚡</span>
-              <span><strong>Kecepatan:</strong> 550–1.000 pts</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span>🔥</span>
-              <span><strong>Streak:</strong> +75 s/d +300 pts</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span>🏅</span>
-              <span><strong>Seri:</strong> Jumlah benar terbanyak</span>
-            </div>
-          </div>
         </div>
       `;
+    }
+
+    function runLeaderboardRaceAnimation() {
+      const listEl = document.getElementById('racing-leaderboard-list');
+      if (!listEl) return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced) return;
+
+      const roundKey = `${App.room.pin}_${App.room.currentQIndex}`;
+      if (App.lbAnim.animatedRoundKey === roundKey) return;
+
+      const rows = Array.from(listEl.querySelectorAll('.lb-race-row'));
+      if (rows.length === 0) return;
+
+      const anyScoreChanged = rows.some(r => Number(r.dataset.newScore) !== Number(r.dataset.prevScore));
+      const anyRankChanged = rows.some(r => Number(r.dataset.rankDiff) !== 0);
+
+      // Pada soal ke-2 dst, tunggu snapshot skor masuk sebelum menandai animasi selesai
+      if (App.room.currentQIndex >= 1 && !anyScoreChanged && !anyRankChanged) {
+        return;
+      }
+
+      App.lbAnim.animatedRoundKey = roundKey;
+
+      if (App.room.currentQIndex < 1) {
+        // Soal pertama: animasi masuk halus berurutan + angka naik dari 0
+        rows.forEach((row, idx) => {
+          const newScore = Number(row.dataset.newScore) || 0;
+          const scoreEl = row.querySelector('.lb-score-num');
+          row.style.transition = 'none';
+          row.style.opacity = '0';
+          row.style.transform = 'translateY(16px)';
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              row.style.transition = `transform 480ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 65}ms, opacity 420ms ease ${idx * 65}ms`;
+              row.style.opacity = '1';
+              row.style.transform = 'translateY(0)';
+              if (scoreEl && newScore > 0) {
+                animateNumberRoll(scoreEl, 0, newScore, 650);
+              }
+            });
+          });
+        });
+        return;
+      }
+
+      // Hitung jarak antar baris secara akurat dari DOM aktual (desktop & HP)
+      const rowPitch = rows.length >= 2
+        ? Math.max(58, rows[1].offsetTop - rows[0].offsetTop)
+        : 76;
+
+      // Tahap 1: Posisikan tiap baris di peringkat SEBELUM soal ini (posisi awal kejar-kejaran)
+      rows.forEach((row) => {
+        const newIdx = Number(row.dataset.newIdx);
+        const prevIdx = Number(row.dataset.prevIdx);
+        const rankDiff = Number(row.dataset.rankDiff);
+        const prevScore = Number(row.dataset.prevScore) || 0;
+        const prevBar = Number(row.dataset.prevBar) || 8;
+        const startSlot = Math.min(prevIdx, 6);
+        const deltaY = (startSlot - newIdx) * rowPitch;
+
+        row.style.transition = 'none';
+        row.style.transform = `translateY(${deltaY}px)`;
+        if (prevIdx >= 6) {
+          row.style.opacity = '0.15';
+        }
+        if (rankDiff > 0) {
+          row.style.zIndex = '25';
+          row.classList.add('lb-climb-glow');
+        } else if (rankDiff < 0) {
+          row.style.zIndex = '5';
+          row.classList.add('lb-drop-shift');
+        }
+
+        const scoreEl = row.querySelector('.lb-score-num');
+        if (scoreEl) scoreEl.textContent = prevScore.toLocaleString('id-ID');
+        const barEl = row.querySelector('.lb-score-bar');
+        if (barEl) {
+          barEl.style.transition = 'none';
+          barEl.style.width = `${prevBar}%`;
+        }
+      });
+
+      // Paksa reflow agar browser mengunci posisi awal sebelum meluncur
+      void listEl.offsetHeight;
+
+      // Tahap 2: Jeda singkat agar posisi lama terbaca, lalu luncurkan kejar-kejaran ke posisi baru!
+      if (App.lbAnim.raceTimeout) clearTimeout(App.lbAnim.raceTimeout);
+      App.lbAnim.raceTimeout = setTimeout(() => {
+        rows.forEach((row) => {
+          const prevScore = Number(row.dataset.prevScore) || 0;
+          const newScore = Number(row.dataset.newScore) || 0;
+          const newBar = Number(row.dataset.newBar) || 8;
+          const rankDiff = Number(row.dataset.rankDiff);
+
+          row.style.transition = rankDiff > 0
+            ? 'transform 950ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease, box-shadow 950ms ease'
+            : 'transform 880ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease';
+          row.style.transform = 'translateY(0)';
+          row.style.opacity = '1';
+
+          const barEl = row.querySelector('.lb-score-bar');
+          if (barEl) {
+            barEl.style.transition = 'width 900ms cubic-bezier(0.22, 1, 0.36, 1)';
+            barEl.style.width = `${newBar}%`;
+          }
+          const scoreEl = row.querySelector('.lb-score-num');
+          if (scoreEl && newScore !== prevScore) {
+            animateNumberRoll(scoreEl, prevScore, newScore, 880);
+          }
+        });
+
+        setTimeout(() => {
+          rows.forEach((row) => {
+            row.style.zIndex = '';
+            row.style.transition = '';
+            row.classList.remove('lb-climb-glow', 'lb-drop-shift');
+          });
+        }, 1050);
+      }, 280);
+    }
+
+    function animateNumberRoll(el, fromVal, toVal, durationMs) {
+      const start = performance.now();
+      function step(now) {
+        const t = Math.min(1, (now - start) / Math.max(1, durationMs));
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = Math.round(fromVal + (toVal - fromVal) * eased);
+        el.textContent = cur.toLocaleString('id-ID');
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = toVal.toLocaleString('id-ID');
+        }
+      }
+      requestAnimationFrame(step);
     }
 
     function renderFinalPodiumAndAllHTML(isHostView) {
@@ -3005,6 +3449,7 @@
       const second = sorted[1] || null;
       const third = sorted[2] || null;
       const totalQ = App.room.questions.length;
+      const packTitle = (QUIZ_PACKS[App.room.packId] && QUIZ_PACKS[App.room.packId].title) || App.room.packTitle || 'Kuis Nahwu-Sharaf';
 
       const podiumCol = (player, rank, heightCls, colorCls, textCls, medal, animCls) => {
         if (!player) {
@@ -3023,7 +3468,7 @@
             <p class="font-black text-xs sm:text-base text-center truncate max-w-full px-1 ${isMe ? 'text-teal-700' : 'text-slate-900'}">
               ${escapeHtml(player.name)}
             </p>
-            <p class="text-xs sm:text-sm font-extrabold text-slate-500 mb-2">
+            <p class="text-xs sm:text-sm font-extrabold text-slate-500 mb-2 tabular-nums">
               ${player.score.toLocaleString('id-ID')} pts
             </p>
             <div class="w-full ${heightCls} ${colorCls} rounded-t-3xl flex flex-col items-center justify-start pt-4 shadow-md border-t-4 border-white/50">
@@ -3039,12 +3484,12 @@
           <!-- Header Podium -->
           <div class="text-center space-y-2 animate-pop">
             <span class="inline-block px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-widest">
-              Hasil Akhir • ${QUIZ_PACKS[App.room.packId].title}
+              Hasil Akhir • ${escapeHtml(packTitle)}
             </span>
             <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
               🏆 Podium Juara <span class="text-teal-700">NahwuHoot!</span>
             </h2>
-            <p class="text-sm text-slate-600">Selamat kepada 3 peserta terbaik dan seluruh santri/mahasiswa yang berpartisipasi!</p>
+            <p class="text-sm text-slate-600">Selamat kepada Juara 1, 2, dan 3 di podium serta seluruh peserta!</p>
           </div>
 
           <!-- PODIUM 3 TERATAS -->
@@ -3184,6 +3629,7 @@
           break;
         case 'HOST_LEADERBOARD':
           root.innerHTML = renderHostLeaderboard();
+          runLeaderboardRaceAnimation();
           break;
         case 'HOST_FINAL':
           root.innerHTML = renderFinalPodiumAndAllHTML(true);
@@ -3202,6 +3648,8 @@
           break;
         case 'PLAYER_RESULT':
           root.innerHTML = renderPlayerResult();
+          triggerPendingPlayerFeedback();
+          runLeaderboardRaceAnimation();
           break;
         case 'PLAYER_FINAL':
           root.innerHTML = renderFinalPodiumAndAllHTML(false);
@@ -3742,14 +4190,14 @@
               ${optionsBoardHtml}
             </div>
 
-            <!-- Sidebar Live Top-5 Real-Time -->
+            <!-- Sidebar Live Top-6 Real-Time -->
             <div class="lg:col-span-4 glass-card rounded-3xl p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <h3 class="font-black text-sm text-slate-900 flex items-center gap-1.5">🔥 Live Top 5 Real-Time</h3>
+                <h3 class="font-black text-sm text-slate-900 flex items-center gap-1.5">🏆 Live Top 6 Real-Time</h3>
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
               </div>
-              <div id="live-top5-sidebar" class="space-y-2">
-                ${renderMiniTop5HTML()}
+              <div id="live-top6-sidebar" class="space-y-2">
+                ${renderMiniTop6HTML()}
               </div>
             </div>
           </div>
@@ -3837,8 +4285,8 @@
             ${distributionHtml}
           </div>
 
-          <!-- LIVE LEADERBOARD TOP 5 -->
-          ${renderTop5LeaderboardCard()}
+          <!-- LIVE LEADERBOARD TOP 6 -->
+          ${renderTop6LeaderboardCard()}
 
           <!-- Tombol Lanjut oleh Dosen -->
           <div class="flex justify-end">
@@ -3973,12 +4421,6 @@
               <span class="font-black text-white tabular-nums shrink-0">
                 ${players.length} Pemain
               </span>
-            </div>
-
-            <div class="mt-3 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px] text-teal-100/90 font-semibold">
-              <div>⚡ Benar cepat: 550–1.000 pts</div>
-              <div>🔥 Streak beruntun: +75 s/d +300 pts</div>
-              <div>🏆 Seri: Benar terbanyak menang</div>
             </div>
           </div>
 
@@ -4172,10 +4614,9 @@
       `;
     }
 
-    /* ---------- LAYAR PESERTA 5: HASIL SOAL + LIVE LEADERBOARD TOP 5 ---------- */
-    function renderPlayerResult() {
+    /* ---------- LAYAR PESERTA 5: HASIL SOAL + LIVE LEADERBOARD TOP 6 ---------- */
+    function getPlayerRoundResultState() {
       const qObj = App.room.questions[App.room.currentQIndex];
-      const qType = getQuestionType(qObj);
       const meObj = App.room.players.find(p => p.id === App.me.id);
       const effectiveAnswer = (meObj && meObj.currentAnswer !== null)
         ? meObj.currentAnswer
@@ -4184,14 +4625,20 @@
         (meObj && meObj.lastDelta > 0) ||
         isAnswerCorrect(qObj, effectiveAnswer)
       );
+      const roundKey = `${App.room.pin}_${App.room.currentQIndex}`;
+      return { qObj, meObj, effectiveAnswer, isCorrect, roundKey };
+    }
+
+    function renderPlayerResult() {
+      const { qObj, meObj, effectiveAnswer, isCorrect, roundKey } = getPlayerRoundResultState();
+      const qType = getQuestionType(qObj);
+      const isFreshFeedback = App.lastFeedbackRoundKey !== roundKey;
       const sorted = getSortedPlayers();
       const myRank = sorted.findIndex(p => p.id === App.me.id) + 1;
       const abovePlayer = myRank > 1 ? sorted[myRank - 2] : null;
       const secondPlayer = myRank === 1 && sorted.length > 1 ? sorted[1] : null;
       const correctDisplay = getCorrectAnswerDisplay(qObj);
       const myArrangeText = qType === 'arrange' && Array.isArray(effectiveAnswer) ? effectiveAnswer.join(' ') : '';
-      const basePts = meObj && typeof meObj.lastBasePoints === 'number' ? meObj.lastBasePoints : 0;
-      const streakPts = meObj && typeof meObj.lastStreakBonus === 'number' ? meObj.lastStreakBonus : 0;
       const earnedPts = meObj && typeof meObj.lastDelta === 'number' ? meObj.lastDelta : 0;
       const deltaLabel = isCorrect
         ? (earnedPts > 0 ? `+${earnedPts.toLocaleString('id-ID')} Poin` : 'Menghitung poin...')
@@ -4202,33 +4649,49 @@
         const lead = Math.max(0, meObj.score - secondPlayer.score);
         rankContextText = lead > 0
           ? `👑 Memimpin #1 · unggul ${lead.toLocaleString('id-ID')} pts dari #2 (${escapeHtml(secondPlayer.name)})`
-          : `👑 Memimpin #1 · skor sama dengan #2 (unggul jumlah benar)`;
+          : `👑 Memimpin #1 dari ${sorted.length} peserta`;
       } else if (abovePlayer && meObj) {
         const gap = Math.max(0, abovePlayer.score - meObj.score);
         rankContextText = gap > 0
-          ? `Peringkat #${myRank} dari ${sorted.length} · butuh +${gap.toLocaleString('id-ID')} pts untuk menyalip #${myRank - 1} (${escapeHtml(abovePlayer.name)})`
-          : `Peringkat #${myRank} dari ${sorted.length} · skor sama dengan #${myRank - 1} (kalah jumlah benar)`;
+          ? `Peringkat #${myRank} dari ${sorted.length} · butuh +${gap.toLocaleString('id-ID')} pts untuk menyalip #${myRank - 1}`
+          : `Peringkat #${myRank} dari ${sorted.length} peserta`;
       } else {
         rankContextText = `Peringkat #${myRank} dari ${sorted.length} peserta`;
       }
 
+      const cardAnimCls = isFreshFeedback
+        ? (isCorrect ? 'animate-correct-card' : 'animate-wrong-card')
+        : '';
+      const iconAnimCls = isFreshFeedback
+        ? (isCorrect ? 'animate-correct-icon' : 'animate-wrong-icon')
+        : '';
+      const ptsAnimCls = isFreshFeedback && isCorrect ? 'animate-points-pop' : '';
+
       return `
-        <div class="w-full max-w-3xl mx-auto space-y-4 sm:space-y-5 animate-pop">
-          <!-- Status Benar / Salah + Rincian Poin -->
-          <div class="rounded-3xl p-5 sm:p-6 text-center shadow-sm border-2 ${isCorrect ? 'bg-emerald-50 border-emerald-400' : 'bg-rose-50 border-rose-300'}">
-            <div class="text-4xl sm:text-5xl mb-1.5">${isCorrect ? '🎉' : '😅'}</div>
-            <h2 class="text-2xl sm:text-3xl font-black ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}">${isCorrect ? 'Jawaban Benar!' : 'Belum Tepat'}</h2>
-            <p class="text-base sm:text-lg font-extrabold mt-1 tabular-nums ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
-              ${deltaLabel} · Total ${(meObj ? meObj.score : 0).toLocaleString('id-ID')} pts
-            </p>
-            ${isCorrect && basePts > 0 ? `
-              <div class="mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-extrabold tabular-nums">
-                <span class="px-2.5 py-1 rounded-xl bg-white/90 border border-emerald-200 text-emerald-800">⚡ Kecepatan: +${basePts}</span>
-                ${streakPts > 0
-                  ? `<span class="px-2.5 py-1 rounded-xl bg-amber-100 border border-amber-300 text-amber-900">🔥 Streak ${meObj.streak}: +${streakPts}</span>`
-                  : `<span class="px-2.5 py-1 rounded-xl bg-white/70 border border-slate-200 text-slate-600">🔥 Streak ${meObj.streak} (bonus mulai 2x)</span>`}
-              </div>
+        <div class="w-full max-w-3xl mx-auto space-y-4 sm:space-y-5">
+          <!-- Status Benar / Salah + Poin dengan Efek Animasi -->
+          <div class="relative overflow-hidden rounded-3xl p-5 sm:p-6 text-center shadow-sm border-2 ${isCorrect ? 'bg-gradient-to-b from-emerald-50 to-teal-50/70 border-emerald-400' : 'bg-gradient-to-b from-rose-50 to-red-50/70 border-rose-300'} ${cardAnimCls}">
+            ${isCorrect ? `
+              <span class="animate-sparkle pointer-events-none select-none absolute top-3.5 left-5 text-lg sm:text-xl text-amber-400" style="animation-delay: 0s;">✦</span>
+              <span class="animate-sparkle pointer-events-none select-none absolute top-5 right-6 text-base sm:text-lg text-emerald-500" style="animation-delay: 0.4s;">★</span>
+              <span class="animate-sparkle pointer-events-none select-none absolute bottom-14 left-7 text-sm text-teal-400" style="animation-delay: 0.8s;">✦</span>
             ` : ''}
+
+            <div class="flex items-center justify-center mb-2">
+              <div class="relative inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full ${isCorrect ? 'bg-emerald-100 ring-4 ring-emerald-200/80' : 'bg-rose-100 ring-4 ring-rose-200/80'} ${iconAnimCls}">
+                <span class="text-4xl sm:text-5xl leading-none">${isCorrect ? '🎉' : '😅'}</span>
+                <span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-black shadow-md ${isCorrect ? 'bg-emerald-600' : 'bg-rose-600'}">
+                  ${isCorrect ? '✓' : '✕'}
+                </span>
+              </div>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-black ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}">
+              ${isCorrect ? 'Jawaban Benar!' : 'Belum Tepat'}
+            </h2>
+            <p class="text-base sm:text-lg font-extrabold mt-1 tabular-nums ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+              <span class="${ptsAnimCls}">${deltaLabel}</span> · Total ${(meObj ? meObj.score : 0).toLocaleString('id-ID')} pts
+            </p>
             <p class="mt-2 text-xs sm:text-sm font-bold text-slate-700">
               ${rankContextText}
             </p>
@@ -4239,8 +4702,8 @@
             </div>
           </div>
 
-          <!-- Live Top-5 Leaderboard -->
-          ${renderTop5LeaderboardCard()}
+          <!-- Live Top-6 Leaderboard dengan Animasi Kejar-Kejaran -->
+          ${renderTop6LeaderboardCard()}
 
           <p class="text-center text-xs text-slate-500 font-semibold animate-pulse">
             Menunggu Pengajar melanjutkan ke tahap berikutnya...
@@ -4249,11 +4712,144 @@
       `;
     }
 
+    let feedbackFlashTimer = null;
+
+    function triggerPendingPlayerFeedback() {
+      if (App.role !== 'PLAYER' || App.screen !== 'PLAYER_RESULT') return;
+      const { isCorrect, roundKey } = getPlayerRoundResultState();
+      if (App.lastFeedbackRoundKey === roundKey) return;
+      App.lastFeedbackRoundKey = roundKey;
+
+      // 1. Efek suara benar / salah + getaran ringan di HP
+      if (isCorrect) SoundFX.correct();
+      else SoundFX.wrong();
+
+      // 2. Kilatan tepi layar singkat (emerald untuk benar, rose lembut untuk salah)
+      const overlay = document.getElementById('feedback-flash-overlay');
+      if (overlay) {
+        overlay.classList.remove('flash-correct', 'flash-wrong');
+        void overlay.offsetWidth; // paksa reflow agar transisi selalu terpicu
+        overlay.classList.add(isCorrect ? 'flash-correct' : 'flash-wrong');
+        if (feedbackFlashTimer) clearTimeout(feedbackFlashTimer);
+        feedbackFlashTimer = setTimeout(() => {
+          overlay.classList.remove('flash-correct', 'flash-wrong');
+        }, 420);
+      }
+
+      // 3. Animasi partikel canvas (confetti meriah saat benar, percikan silang singkat saat salah)
+      launchResultBurst(isCorrect);
+    }
+
     /* ============================================================================
-     * 13. ANIMASI CONFETTI CANVAS UNTUK PODIUM JUARA
+     * 13. ANIMASI CONFETTI & PARTIKEL FEEDBACK CANVAS
      * ============================================================================ */
     let confettiAnimId = null;
     let confettiPieces = [];
+
+    function launchResultBurst(isCorrect) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const originX = canvas.width * 0.5;
+      const originY = Math.min(260, canvas.height * 0.28);
+
+      if (isCorrect) {
+        const colors = ['#10b981', '#059669', '#f59e0b', '#fbbf24', '#38bdf8', '#ffffff'];
+        confettiPieces = Array.from({ length: 68 }, () => {
+          const angle = -Math.PI + Math.random() * Math.PI * 2;
+          const speed = 4 + Math.random() * 9;
+          return {
+            kind: Math.random() > 0.35 ? 'rect' : 'star',
+            x: originX + (-40 + Math.random() * 80),
+            y: originY + (-20 + Math.random() * 40),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 4.2,
+            gravity: 0.24 + Math.random() * 0.1,
+            size: 6 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 360,
+            vrot: -9 + Math.random() * 18,
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.008
+          };
+        });
+      } else {
+        const colors = ['#f43f5e', '#e11d48', '#fb7185', '#fda4af'];
+        confettiPieces = Array.from({ length: 24 }, () => {
+          const angle = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
+          const speed = 2.2 + Math.random() * 4.5;
+          return {
+            kind: 'cross',
+            x: originX + (-60 + Math.random() * 120),
+            y: originY + (-15 + Math.random() * 30),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            gravity: 0.18,
+            size: 6 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * 45,
+            vrot: -4 + Math.random() * 8,
+            alpha: 0.9,
+            decay: 0.022 + Math.random() * 0.01
+          };
+        });
+      }
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        confettiPieces.forEach(p => {
+          if (p.alpha <= 0.02) return;
+          alive++;
+          p.x += p.vx;
+          p.vy += p.gravity;
+          p.y += p.vy;
+          p.vx *= 0.985;
+          p.rot += p.vrot;
+          p.alpha = Math.max(0, p.alpha - p.decay);
+
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = p.color;
+          if (p.kind === 'cross') {
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            const r = p.size * 0.55;
+            ctx.beginPath();
+            ctx.moveTo(-r, -r);
+            ctx.lineTo(r, r);
+            ctx.moveTo(r, -r);
+            ctx.lineTo(-r, r);
+            ctx.stroke();
+          } else if (p.kind === 'star') {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+          }
+          ctx.restore();
+        });
+
+        if (alive > 0) {
+          confettiAnimId = requestAnimationFrame(loop);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiAnimId = null;
+        }
+      }
+      loop();
+    }
 
     function launchConfetti() {
       const canvas = document.getElementById('confetti-canvas');
