@@ -111,7 +111,7 @@
       animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Animasi Podium Naik */
+    /* Animasi Podium Naik & Seremoni Dramatis 3 -> 2 -> 1 */
     @keyframes riseUp {
       0% { transform: translateY(80px); opacity: 0; }
       100% { transform: translateY(0); opacity: 1; }
@@ -119,6 +119,112 @@
     .podium-1 { animation: riseUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }
     .podium-2 { animation: riseUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both; }
     .podium-3 { animation: riseUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+
+    @keyframes podiumDramaticRise {
+      0% { opacity: 0; transform: translateY(130px) scale(0.84); }
+      62% { opacity: 1; transform: translateY(-10px) scale(1.04); }
+      82% { transform: translateY(4px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .podium-dramatic-rise {
+      animation: podiumDramaticRise 0.82s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes podiumGoldRise {
+      0% { opacity: 0; transform: translateY(160px) scale(0.76); filter: brightness(1.5); }
+      55% { opacity: 1; transform: translateY(-16px) scale(1.08); filter: brightness(1.18); }
+      78% { transform: translateY(5px) scale(0.98); filter: brightness(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
+    }
+    .podium-dramatic-rise-gold {
+      animation: podiumGoldRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes crownDrop {
+      0% { opacity: 0; transform: translateY(-68px) scale(1.8) rotate(-26deg); }
+      58% { opacity: 1; transform: translateY(6px) scale(0.92) rotate(10deg); }
+      78% { transform: translateY(-5px) scale(1.08) rotate(-5deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    .animate-crown-drop {
+      animation: crownDrop 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+    }
+
+    @keyframes podiumChargeShake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(-4px) scale(1.02); }
+      40% { transform: translateX(4px) scale(1.03); }
+      60% { transform: translateX(-3px) scale(1.02); }
+      80% { transform: translateX(3px) scale(1.04); }
+    }
+    .podium-charging-bronze {
+      animation: podiumChargeShake 0.42s ease-in-out infinite;
+      box-shadow: 0 0 32px rgba(251, 146, 60, 0.65), inset 0 0 20px rgba(251, 146, 60, 0.35);
+      border-color: rgba(251, 146, 60, 0.95) !important;
+    }
+    .podium-charging-silver {
+      animation: podiumChargeShake 0.36s ease-in-out infinite;
+      box-shadow: 0 0 36px rgba(226, 232, 240, 0.78), inset 0 0 24px rgba(226, 232, 240, 0.38);
+      border-color: rgba(226, 232, 240, 0.95) !important;
+    }
+    .podium-charging-gold {
+      animation: podiumChargeShake 0.28s ease-in-out infinite;
+      box-shadow: 0 0 54px rgba(250, 204, 21, 0.95), 0 0 90px rgba(245, 158, 11, 0.55), inset 0 0 30px rgba(253, 224, 71, 0.45);
+      border-color: rgba(250, 204, 21, 1) !important;
+    }
+
+    @keyframes suspenseBannerPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(-6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-suspense-banner {
+      animation: suspenseBannerPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes countdownBeat {
+      0% { opacity: 0; transform: scale(0.45); }
+      35% { opacity: 1; transform: scale(1.25); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-countdown-beat {
+      animation: countdownBeat 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes goldenHaloPulse {
+      0%, 100% { opacity: 0.48; transform: scale(0.95); }
+      50% { opacity: 0.88; transform: scale(1.08); }
+    }
+    .podium-gold-halo {
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.55) 0%, rgba(245, 158, 11, 0.18) 45%, rgba(245, 158, 11, 0) 72%);
+      animation: goldenHaloPulse 2.1s ease-in-out infinite;
+    }
+
+    .podium-stage-arena {
+      background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 55%, #020617 100%);
+      transition: background 0.7s ease, box-shadow 0.7s ease;
+    }
+    .podium-stage-arena.stage-tense-gold {
+      background: radial-gradient(circle at 50% 10%, #451a03 0%, #1c1917 48%, #020617 100%);
+      box-shadow: 0 24px 60px -15px rgba(245, 158, 11, 0.45);
+    }
+    .podium-stage-arena.stage-crowned {
+      background: radial-gradient(circle at 50% 8%, #78350f 0%, #1e293b 52%, #0f172a 100%);
+      box-shadow: 0 26px 65px -15px rgba(250, 204, 21, 0.42);
+    }
+
+    .podium-spotlight-beam {
+      position: absolute;
+      top: -10%;
+      width: 42%;
+      height: 120%;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease, transform 0.55s ease;
+      filter: blur(18px);
+    }
+    .podium-spotlight-beam.active {
+      opacity: 1;
+    }
 
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0); }
@@ -225,9 +331,16 @@
       background: radial-gradient(circle at 50% 40%, rgba(244, 63, 94, 0.14) 0%, rgba(225, 29, 72, 0.06) 55%, rgba(225, 29, 72, 0.32) 100%);
       opacity: 1;
     }
+    #feedback-flash-overlay.flash-gold {
+      background: radial-gradient(circle at 50% 35%, rgba(254, 240, 138, 0.45) 0%, rgba(250, 204, 21, 0.24) 48%, rgba(217, 119, 6, 0.38) 100%);
+      opacity: 1;
+    }
 
     @media (prefers-reduced-motion: reduce) {
       .animate-pop, .animate-float, .podium-1, .podium-2, .podium-3,
+      .podium-dramatic-rise, .podium-dramatic-rise-gold, .animate-crown-drop,
+      .podium-charging-bronze, .podium-charging-silver, .podium-charging-gold,
+      .animate-suspense-banner, .animate-countdown-beat, .podium-gold-halo,
       .animate-correct-card, .animate-correct-icon, .animate-points-pop,
       .animate-sparkle, .animate-wrong-card, .animate-wrong-icon {
         animation: none !important;
@@ -480,6 +593,66 @@
             arabic: 'رَتِّبِ الْجُمْلَةَ',
             words: ['أَنَا', 'طَالِبٌ', 'فِي', 'الْمَعْهَدِ'],
             explanation: 'Susunan yang tepat: «أَنَا طَالِبٌ فِي الْمَعْهَدِ» (Dhamir أَنَا + Khabar طَالِبٌ + Jar Majrur فِي الْمَعْهَدِ).'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah di bawah ini yang merupakan tanda khusus Isim (kata benda) dalam ilmu Nahwu?',
+            arabic: 'عَلَامَاتُ الِاسْمِ',
+            options: [
+              'Menerima Tanwin, Alif-Lam (ال), dan Huruf Jar',
+              'Didahului huruf «سَوْفَ» atau «قَدْ»',
+              'Diakhiri huruf Ta\' Ta\'nits Sakinah (تْ)',
+              'Didahului huruf «لَمْ» atau «لَنْ»'
+            ],
+            correct: 0,
+            explanation: 'Tanda utama Isim adalah menerima tanwin, dapat dimasuki Alif-Lam (ال), serta dapat didahului huruf jar.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «فَاطِمَةُ» dan «مَرْيَمُ» termasuk Isim Muannats Haqiqi karena menunjuk langsung pada perempuan.',
+            arabic: 'فَاطِمَةُ — مَرْيَمُ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Muannats Haqiqi adalah isim yang menunjuk pada makhluk hidup berjenis perempuan, baik memakai ة maupun tidak.'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Mutsanna (berjumlah dua, keadaan rafa\') dari kata «مَدْرَسَةٌ» (sekolah) adalah...',
+            arabic: 'الْمُثَنَّى مِنْ «مَدْرَسَةٌ»',
+            options: ['مَدْرَسَتَانِ', 'مَدْرَسَاتٌ', 'مَدَارِسُ', 'مَدْرَسُونَ'],
+            correct: 0,
+            explanation: 'Ta\' marbuthah (ة) berubah menjadi ta\' terbuka (ت) ketika disambung dengan akhiran mutsanna (انِ): مَدْرَسَتَانِ.'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah kata berikut yang merupakan Isim Maushul (kata sambung "yang") untuk tunggal mudzakkar?',
+            arabic: 'الِاسْمُ الْمَوْصُولُ',
+            options: ['الَّذِي (Alladzi)', 'الَّتِي (Allati)', 'هٰؤُلَاءِ (Ha-ula-i)', 'أَيْنَ (Aina)'],
+            correct: 0,
+            explanation: 'الَّذِي digunakan untuk mufrad mudzakkar, sedangkan الَّتِي digunakan untuk mufrad muannats.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Nama orang seperti «مُحَمَّدٌ» dan «عَائِشَةُ» termasuk Isim Ma\'rifah (Isim \'Alam) meskipun tidak diawali Alif-Lam.',
+            arabic: 'اسْمُ الْعَلَمِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Isim \'Alam (nama orang, kota, negara) sudah otomatis bersifat ma\'rifah (tertentu) tanpa perlu Alif-Lam.'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Jamak Taksir yang tepat dari kata «طَالِبٌ» (mahasiswa) adalah...',
+            arabic: 'جَمْعُ التَّكْسِيرِ لِـ «طَالِبٌ»',
+            options: ['طُلَّابٌ (Thullabun)', 'طَالِبَانِ (Thalibani)', 'طَالِبَاتٌ (Thalibatun)', 'مَطْلُوبٌ (Mathlubun)'],
+            correct: 0,
+            explanation: 'Jamak taksir dari طَالِبٌ adalah طُلَّابٌ (atau طَلَبَةٌ) yang berubah susunan harakat dan hurufnya.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kata-kata berikut menjadi kalimat: "Mereka (lk.) adalah para mahasiswa yang bersungguh-sungguh."',
+            arabic: 'رَتِّبِ الْجُمْلَةَ',
+            words: ['هُمْ', 'طُلَّابٌ', 'مُجْتَهِدُونَ'],
+            explanation: 'Susunan tepat: «هُمْ طُلَّابٌ مُجْتَهِدُونَ» (Dhamir jamak mudzakkar + Jamak Taksir + Sifat Jamak Mudzakkar Salim).'
           }
         ]
       },
@@ -629,6 +802,61 @@
             arabic: 'رَتِّبِ الْجُمْلَةَ',
             words: ['يَقْرَأُ', 'الطَّالِبُ', 'الْكِتَابَ'],
             explanation: 'Susunan yang tepat: «يَقْرَأُ الطَّالِبُ الْكِتَابَ» (Fi\'il Mudhari\' + Fa\'il + Maf\'ul Bih).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kata «فَتَحَ» (membuka) yang berwazan «فَعَلَ», huruf «ت» menempati posisi...',
+            arabic: 'فَتَحَ ← فَعَلَ',
+            options: ['\'Ain Fi\'il (ع)', 'Fa\' Fi\'il (ف)', 'Lam Fi\'il (ل)', 'Huruf Ziyadah'],
+            correct: 0,
+            explanation: 'Dalam timbangan فَعَلَ: huruf pertama (ف) = Fa\' Fi\'il, huruf kedua (ت) = \'Ain Fi\'il, dan huruf ketiga (ح) = Lam Fi\'il.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata kerja «قَالَ» (berkata) termasuk Fi\'il Mu\'tal jenis Ajwaf karena terdapat huruf \'illat di tengah akar katanya (ق-و-ل).',
+            arabic: 'قَالَ ← ق و ل',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Fi\'il Ajwaf adalah fi\'il yang \'ain fi\'il-nya berupa huruf \'illat (و atau ي), seperti قَالَ (asalnya قَوَلَ).'
+          },
+          {
+            type: 'mcq',
+            q: 'Kata «عَلَّمَ» (mengajarkan) dari akar ع-ل-م mengikuti wazan Tsulatsi Mazid 1 huruf tambahan dengan tasydid, yaitu...',
+            arabic: 'عَلَّمَ — يُعَلِّمُ',
+            options: ['فَعَّلَ (Fa\'\'ala)', 'أَفْعَلَ (Af\'ala)', 'فَاعَلَ (Fa\'ala)', 'اِنْفَعَلَ (Infa\'ala)'],
+            correct: 0,
+            explanation: 'Menggandakan \'ain fi\'il (tasydid) mengikuti wazan فَعَّلَ yang sering mengubah fi\'il menjadi bermakna kausatif (mengajarkan).'
+          },
+          {
+            type: 'mcq',
+            q: 'Dalam Tashrif Istilahi, kata «مَكْتَبٌ» (meja/tempat menulis) yang mengikuti pola «مَفْعَلٌ» disebut...',
+            arabic: 'مَكْتَبٌ (مَفْعَلٌ)',
+            options: ['Isim Makan (Kata Tempat)', 'Isim Alat', 'Isim Fa\'il', 'Fi\'il Nahi'],
+            correct: 0,
+            explanation: 'Pola مَفْعَلٌ atau مَفْعِلٌ seperti مَكْتَبٌ dan مَسْجِدٌ menunjukkan tempat terjadinya perbuatan (Isim Makan).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «قِرَاءَةٌ» (bacaan) dan «عِلْمٌ» (pengetahuan) termasuk bentuk Masdar yang menunjukkan makna perbuatan tanpa terikat waktu.',
+            arabic: 'قِرَاءَةٌ — عِلْمٌ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Masdar adalah kata benda dasar (infinitif) dari suatu fi\'il yang tidak terikat oleh waktu lampau, sekarang, maupun perintah.'
+          },
+          {
+            type: 'mcq',
+            q: 'Bentuk Fi\'il Madhi «كَتَبَ» untuk dhamir «هُمْ» (mereka jamak laki-laki) dalam Tashrif Lughawi adalah...',
+            arabic: 'هُمْ + كَتَبَ',
+            options: ['كَتَبُوا (Katabu)', 'كَتَبَتْ (Katabat)', 'كَتَبْتُمْ (Katabtum)', 'كَتَبْنَا (Katabna)'],
+            correct: 0,
+            explanation: 'Untuk dhamir هُمْ (jamak mudzakkar ghaib), fi\'il madhi diakhiri wawu jama\'ah dan alif fariqah: كَتَبُوا.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan Fi\'il Amr berikut: "Bukalah buku itu, wahai Ahmad!"',
+            arabic: 'فِعْلُ الْأَمْرِ',
+            words: ['اِفْتَحِ', 'الْكِتَابَ', 'يَا', 'أَحْمَدُ'],
+            explanation: 'Susunan tepat: «اِفْتَحِ الْكِتَابَ يَا أَحْمَدُ» (Fi\'il Amr اِفْتَحْ + Maf\'ul Bih الْكِتَابَ + Nida\' يَا أَحْمَدُ).'
           }
         ]
       },
@@ -781,6 +1009,66 @@
             arabic: 'النَّعْتُ وَالْمَنْعُوتُ',
             words: ['حَضَرَ', 'الطَّالِبُ', 'الذَّكِيُّ'],
             explanation: 'Susunan tepat: «حَضَرَ الطَّالِبُ الذَّكِيُّ» (Fi\'il + Fa\'il marfu\' + Na\'at yang mengikuti rafa\' dan ma\'rifahnya).'
+          },
+          {
+            type: 'mcq',
+            q: 'Tanda i\'rab Rafa\' untuk Jamak Mudzakkar Salim seperti «الْمُسْلِمُونَ» adalah...',
+            arabic: 'الْمُسْلِمُونَ صَادِقُونَ',
+            options: ['Huruf Wawu (و)', 'Huruf Alif (ا)', 'Harakat Dhammah', 'Huruf Ya\' (ي)'],
+            correct: 0,
+            explanation: 'Jamak Mudzakkar Salim dirafa\'kan dengan huruf Wawu (و), serta dinashabkan dan dijarkan dengan Ya\' (ي).'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Jamak Muannats Salim (seperti «الْمُسْلِمَاتِ») tanda i\'rab Nashab-nya menggunakan harakat Kasrah sebagai pengganti Fathah.',
+            arabic: 'رَأَيْتُ الْمُسْلِمَاتِ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Jamak Muannats Salim dirafa\'kan dengan Dhammah, namun dinashabkan dan dijarkan sama-sama dengan Kasrah.'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «لَيْسَ الْكَسَلُ نَافِعًا» (Kemalasan itu tidak bermanfaat), kata «لَيْسَ» termasuk saudara dari...',
+            arabic: 'لَيْسَ الْكَسَلُ نَافِعًا',
+            options: ['كَانَ (Kana wa Akhawatuha)', 'إِنَّ (Inna wa Akhawatuha)', 'Huruf Jar', 'Amil Jazm'],
+            correct: 0,
+            explanation: 'لَيْسَ termasuk saudara كَانَ yang merafa\'kan isimnya (الْكَسَلُ) dan menashabkan khabarnya (نَافِعًا).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «دَخَلَ أَحْمَدُ وَعَلِيٌّ» (Ahmad dan Ali telah masuk), huruf «وَ» dan kata «عَلِيٌّ» membentuk Tawabi\' jenis...',
+            arabic: 'دَخَلَ أَحْمَدُ وَعَلِيٌّ',
+            options: ['Athaf (Kata Sambung)', 'Na\'at (Sifat)', 'Taukid (Penegas)', 'Badal (Pengganti)'],
+            correct: 0,
+            explanation: 'Huruf «وَ» adalah huruf athaf yang menyambungkan ma\'thuf (عَلِيٌّ) sehingga mengikuti i\'rab rafa\' dari أَحْمَدُ.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Pada Jumlah Ismiyah, hukum asal Mubtada\' adalah Ma\'rifah dan Marfu\', sedangkan hukum asal Khabar adalah Nakirah dan Marfu\'.',
+            arabic: 'الْمُبْتَدَأُ وَالْخَبَرُ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Contohnya «الْكِتَابُ مُفِيدٌ»: الْكِتَابُ (ma\'rifah marfu\') dan مُفِيدٌ (nakirah marfu\').'
+          },
+          {
+            type: 'mcq',
+            q: 'Manakah kelompok kata berikut yang termasuk Asma\'ul Khamsah (dirafa\'kan dengan Wawu, dinashab dengan Alif, dijar dengan Ya\')?',
+            arabic: 'الْأَسْمَاءُ الْخَمْسَةُ',
+            options: [
+              'أَبُوكَ — أَخُوكَ — حَمُوكَ — فُوكَ — ذُو',
+              'هُوَ — هِيَ — هُمَا — هُمْ — هُنَّ',
+              'مِنْ — إِلَى — عَنْ — عَلَى — فِي',
+              'كَانَ — أَصْبَحَ — أَمْسَى — ظَلَّ — بَاتَ'
+            ],
+            correct: 0,
+            explanation: 'Asma\'ul Khamsah terdiri dari أَبٌ، أَخٌ، حَمٌ، فُو، ذُو dengan syarat mudhaf kepada selain ya\' mutakallim.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah Jumlah Ismiyah dengan Khabar Syibhul Jumlah (Jar Majrur): "Buku itu berada di atas meja."',
+            arabic: 'خَبَرُ شِبْهِ الْجُمْلَةِ',
+            words: ['الْكِتَابُ', 'عَلَى', 'الْمَكْتَبِ'],
+            explanation: 'Susunan tepat: «الْكِتَابُ عَلَى الْمَكْتَبِ» (Mubtada\' marfu\' الْكِتَابُ + Khabar Jar Majrur عَلَى الْمَكْتَبِ).'
           }
         ]
       },
@@ -928,6 +1216,61 @@
             arabic: 'الْاِسْتِثْنَاءُ',
             words: ['حَضَرَ', 'الطُّلَّابُ', 'إِلَّا', 'خَالِدًا'],
             explanation: 'Susunan tepat: «حَضَرَ الطُّلَّابُ إِلَّا خَالِدًا» (Kalimat positif sempurna → Mustatsna wajib manshub).'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «اِشْتَرَيْتُ عِشْرِينَ كِتَابًا» (Aku membeli dua puluh buku), kata «كِتَابًا» yang menjelaskan bilangan disebut...',
+            arabic: 'اِشْتَرَيْتُ عِشْرِينَ كِتَابًا',
+            options: ['Tamyiz (Penjelas)', 'Hal (Keadaan)', 'Na\'at (Sifat)', 'Mudhaf Ilaih'],
+            correct: 0,
+            explanation: 'Isim nakirah manshub yang menghilangkan kesamaran bilangan atau ukuran disebut Tamyiz.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «تَحْتَ» (di bawah) dan «أَمَامَ» (di depan) termasuk Maf\'ul Fih kategori Zharaf Makan (keterangan tempat).',
+            arabic: 'تَحْتَ — أَمَامَ — خَلْفَ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Zharaf Makan menunjuk tempat terjadinya perbuatan (تَحْتَ، أَمَامَ، فَوْقَ، خَلْفَ) dan berstatus manshub.'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada panggilan «يَا مُحَمَّدُ» (Wahai Muhammad), Munada yang berupa nama tunggal (\'Alam Mufrad) hukum akhirnya adalah...',
+            arabic: 'يَا مُحَمَّدُ',
+            options: ['Mabni atas Dhammah (tanpa tanwin)', 'Manshub dengan Fathah tanwin', 'Majrur dengan Kasrah', 'Majzum dengan Sukun'],
+            correct: 0,
+            explanation: 'Munada \'Alam Mufrad (seperti يَا مُحَمَّدُ، يَا زَيْدُ) dimabnikan atas tanda rafa\'-nya (dhammah) tanpa tanwin.'
+          },
+          {
+            type: 'mcq',
+            q: 'Jika Fi\'il Mudhari\' Af\'alul Khamsah «يَكْتُبُونَ» didahului amil nashab «لَنْ», maka bentuk i\'rab yang benar adalah...',
+            arabic: 'لَنْ + يَكْتُبُونَ',
+            options: ['لَنْ يَكْتُبُوا (membuang Nun)', 'لَنْ يَكْتُبُونَ (Nun tetap)', 'لَنْ يَكْتُبَنَ (Fathah)', 'لَنْ يَكْتُبْ (Sukun)'],
+            correct: 0,
+            explanation: 'Tanda Nashab dan Jazm pada Af\'alul Khamsah adalah Hadzfun Nun (membuang huruf Nun): يَكْتُبُونَ → لَنْ يَكْتُبُوا.'
+          },
+          {
+            type: 'tf',
+            q: 'Benar atau Salah: Kata «أَحْمَدُ» dan «مَسَاجِدُ» termasuk Isim Ghairu Munsharif (Mamnu\' minash Sharf) sehingga tidak boleh diberi tanwin.',
+            arabic: 'أَحْمَدُ — مَسَاجِدُ',
+            options: ['Benar (صَحِيحٌ)', 'Salah (خَطَأٌ)'],
+            correct: 0,
+            explanation: 'Benar! Isim Ghairu Munsharif tidak menerima tanwin dan tanda jar-nya berupa fathah selama tidak ber-ال dan tidak mudhaf.'
+          },
+          {
+            type: 'mcq',
+            q: 'Pada kalimat «قَامَ الْقَوْمُ كُلُّهُمْ» (Kaum itu seluruhnya telah berdiri), kata «كُلُّهُمْ» berfungsi menguatkan makna dan disebut...',
+            arabic: 'قَامَ الْقَوْمُ كُلُّهُمْ',
+            options: ['Taukid Ma\'nawi', 'Badal', 'Mustatsna', 'Maf\'ul Mutlaq'],
+            correct: 0,
+            explanation: 'Lafaz كُلٌّ، نَفْسٌ، عَيْنٌ، جَمِيعٌ yang disambung dhamir untuk penegasan disebut Taukid Ma\'nawi.'
+          },
+          {
+            type: 'arrange',
+            q: 'Susunlah kalimat dengan Zharaf Makan berikut: "Ustadz itu berdiri di depan kelas."',
+            arabic: 'ظَرْفُ الْمَكَانِ',
+            words: ['وَقَفَ', 'الْأُسْتَاذُ', 'أَمَامَ', 'الْفَصْلِ'],
+            explanation: 'Susunan tepat: «وَقَفَ الْأُسْتَاذُ أَمَامَ الْفَصْلِ» (Fi\'il + Fa\'il marfu\' + Zharaf Makan أَمَامَ + Mudhaf Ilaih الْفَصْلِ).'
           }
         ]
       }
@@ -935,7 +1278,7 @@
 
     // Simpan salinan soal bawaan silabus untuk fitur Reset
     const DEFAULT_QUIZ_PACKS_JSON = JSON.stringify(QUIZ_PACKS);
-    const STORAGE_PACKS_KEY = 'nahwuhoot_custom_packs_v2';
+    const STORAGE_PACKS_KEY = 'nahwuhoot_custom_packs_v3';
 
     function loadSavedPacks() {
       try {
@@ -1369,7 +1712,126 @@
         }
         this.play(['Eb4', 'D4', 'B3'], '8n', 0.12);
       },
-      podium() { this.play(['C5', 'E5', 'G5', 'A5', 'G5', 'C6'], '8n', 0.11); }
+      playNoiseBurst(startOffset = 0, duration = 0.055, gainPeak = 0.09, filterFreq = 1600) {
+        const ctx = this.getAudioCtx();
+        if (!ctx) return;
+        try {
+          const sampleCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+          const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < sampleCount; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleCount * 0.45));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = filterFreq;
+          filter.Q.value = 1.1;
+          const gain = ctx.createGain();
+          const now = ctx.currentTime + startOffset;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      },
+      drumroll(durationSec = 1.6, intensity = 1) {
+        if (!this.enabled) return;
+        this.init();
+        const ctx = this.getAudioCtx();
+        if (!ctx) return;
+        // Snare roll yang makin cepat & keras menuju puncak + timpani rendah
+        let t = 0;
+        let step = 0;
+        while (t < durationSec) {
+          const progress = Math.min(1, t / Math.max(0.1, durationSec));
+          const gap = Math.max(0.042, 0.125 - progress * 0.075);
+          const vol = (0.045 + progress * 0.13) * intensity;
+          const snareFreq = 1150 + progress * 950;
+          this.playNoiseBurst(t, 0.055, Math.min(0.24, vol), snareFreq);
+          if (step % 2 === 0) {
+            const timpaniFreq = 82 + progress * 34;
+            this.playNativeTone(timpaniFreq, t, 0.09, 'triangle', Math.min(0.20, vol * 0.9), timpaniFreq * 0.85);
+          }
+          t += gap;
+          step++;
+        }
+      },
+      heartbeatTick(step = 1) {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([55]);
+        const ctx = this.getAudioCtx();
+        if (!ctx) {
+          this.play(['G4'], '16n', 0.05);
+          return;
+        }
+        const baseFreq = step === 1 ? 392 : step === 2 ? 440 : 523.25;
+        // Detak jantung rendah + nada tegang naik
+        this.playNativeTone(95, 0.00, 0.16, 'sine', 0.24, 58);
+        this.playNativeTone(82, 0.14, 0.14, 'sine', 0.16, 52);
+        this.playNativeTone(baseFreq, 0.02, 0.24, 'triangle', 0.18);
+      },
+      revealBronze() {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([45, 35, 70]);
+        const ctx = this.getAudioCtx();
+        if (ctx) {
+          this.playNativeTone(392.0, 0.00, 0.16, 'triangle', 0.20); // G4
+          this.playNativeTone(493.88, 0.09, 0.18, 'triangle', 0.21); // B4
+          this.playNativeTone(587.33, 0.18, 0.22, 'triangle', 0.22); // D5
+          this.playNativeTone(783.99, 0.27, 0.45, 'triangle', 0.24); // G5
+          this.playNativeTone(587.33, 0.27, 0.42, 'sine', 0.13);
+          return;
+        }
+        this.play(['G4', 'B4', 'D5', 'G5'], '8n', 0.09);
+      },
+      revealSilver() {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([50, 30, 90]);
+        const ctx = this.getAudioCtx();
+        if (ctx) {
+          this.playNativeTone(440.0, 0.00, 0.15, 'triangle', 0.21); // A4
+          this.playNativeTone(554.37, 0.08, 0.17, 'triangle', 0.22); // C#5
+          this.playNativeTone(659.25, 0.16, 0.20, 'triangle', 0.23); // E5
+          this.playNativeTone(880.0, 0.25, 0.50, 'triangle', 0.25); // A5
+          this.playNativeTone(1108.73, 0.27, 0.45, 'sine', 0.14); // C#6
+          return;
+        }
+        this.play(['A4', 'E5', 'A5'], '8n', 0.09);
+      },
+      revealGoldChampion() {
+        if (!this.enabled) return;
+        this.init();
+        this.vibrate([65, 40, 65, 40, 180]);
+        const ctx = this.getAudioCtx();
+        if (ctx) {
+          // Fanfare megah Juara 1: trumpet roll cepat -> akor emas agung + lonceng kilau
+          this.playNoiseBurst(0.0, 0.18, 0.22, 2600);
+          this.playNativeTone(523.25, 0.00, 0.13, 'sawtooth', 0.12); // C5
+          this.playNativeTone(523.25, 0.00, 0.15, 'triangle', 0.22);
+          this.playNativeTone(659.25, 0.10, 0.14, 'triangle', 0.23); // E5
+          this.playNativeTone(783.99, 0.20, 0.16, 'triangle', 0.24); // G5
+          this.playNativeTone(1046.5, 0.30, 0.20, 'triangle', 0.26); // C6
+          this.playNativeTone(783.99, 0.46, 0.16, 'triangle', 0.22); // G5
+          // Klimaks akor besar
+          this.playNativeTone(523.25, 0.58, 0.95, 'triangle', 0.20); // C5
+          this.playNativeTone(783.99, 0.58, 0.95, 'triangle', 0.20); // G5
+          this.playNativeTone(1046.5, 0.58, 1.05, 'triangle', 0.26); // C6
+          this.playNativeTone(1318.51, 0.61, 0.95, 'sine', 0.18);    // E6
+          this.playNativeTone(1567.98, 0.65, 0.95, 'sine', 0.15);    // G6
+          this.playNativeTone(2093.0, 0.72, 0.70, 'sine', 0.09);     // C7 kilau
+          return;
+        }
+        this.play(['C5', 'E5', 'G5', 'C6', 'G5', 'C6', 'E6'], '8n', 0.1);
+      },
+      podium() { this.revealGoldChampion(); }
     };
 
     // Otomatis aktifkan mesin audio pada sentuhan/klik pertama agar suara selalu muncul di HP
@@ -1586,13 +2048,18 @@
         selectedType: 'mcq' // 'mcq' | 'tf' | 'arrange'
       },
 
-      // Timers & Animasi Leaderboard
+      // Timers & Animasi Leaderboard + Seremoni Podium
       timerInterval: null,
       botTimeouts: [],
       lastFeedbackRoundKey: '',
       lbAnim: {
         animatedRoundKey: '',
         raceTimeout: null
+      },
+      podiumCeremony: {
+        startedKey: '',
+        timers: [],
+        completed: false
       }
     };
 
@@ -1760,6 +2227,13 @@
       });
     }
 
+    function clearPodiumCeremonyTimers() {
+      if (App.podiumCeremony && Array.isArray(App.podiumCeremony.timers)) {
+        App.podiumCeremony.timers.forEach(t => clearTimeout(t));
+        App.podiumCeremony.timers = [];
+      }
+    }
+
     function clearTimers() {
       if (App.timerInterval) {
         clearInterval(App.timerInterval);
@@ -1767,6 +2241,7 @@
       }
       App.botTimeouts.forEach(t => clearTimeout(t));
       App.botTimeouts = [];
+      clearPodiumCeremonyTimers();
     }
 
     function forceKickPlayerToLanding(reasonMessage) {
@@ -2205,6 +2680,9 @@
       }
       SoundFX.start();
       App.room.currentQIndex = 0;
+      App.podiumCeremony.startedKey = '';
+      App.podiumCeremony.completed = false;
+      clearPodiumCeremonyTimers();
       // Reset skor jika main ulang
       App.room.players.forEach(p => {
         p.score = 0;
@@ -2373,12 +2851,12 @@
 
     function hostShowFinalPodium() {
       clearTimers();
+      App.podiumCeremony.startedKey = '';
+      App.podiumCeremony.completed = false;
       App.room.phase = 'FINAL';
       App.screen = 'HOST_FINAL';
       syncRoomToAll({ cloud: true });
-      SoundFX.podium();
       render();
-      launchConfetti();
     }
 
     /* ============================================================================
@@ -2993,10 +3471,10 @@
         }
       } else if (App.room.phase === 'FINAL') {
         if (prevPhase !== 'FINAL') {
-          SoundFX.podium();
+          App.podiumCeremony.startedKey = '';
+          App.podiumCeremony.completed = false;
           App.screen = 'PLAYER_FINAL';
           render();
-          launchConfetti();
         }
       }
     }
@@ -3450,37 +3928,68 @@
       const third = sorted[2] || null;
       const totalQ = App.room.questions.length;
       const packTitle = (QUIZ_PACKS[App.room.packId] && QUIZ_PACKS[App.room.packId].title) || App.room.packTitle || 'Kuis Nahwu-Shorof';
+      const ceremonyKey = `${App.room.pin}_${totalQ}_${sorted.map(p => `${p.id}:${p.score}`).slice(0, 3).join(',')}`;
+      const alreadyDone = App.podiumCeremony.completed && App.podiumCeremony.startedKey === ceremonyKey;
 
-      const podiumCol = (player, rank, heightCls, colorCls, textCls, medal, animCls) => {
+      const podiumCol = (player, rank, heightCls, colorCls, textCls, medal) => {
         if (!player) {
-          return `<div class="flex-1 flex flex-col items-center justify-end opacity-30"><div class="w-full ${heightCls} rounded-t-3xl bg-slate-200"></div></div>`;
+          return `
+            <div id="podium-slot-${rank}" class="flex-1 flex flex-col items-center justify-end opacity-25 max-w-[195px]">
+              <div class="w-full ${heightCls} rounded-t-3xl bg-slate-700/50 border-t-2 border-slate-600/40"></div>
+            </div>
+          `;
         }
         const isMe = player.id === App.me.id;
+        const borderCls = rank === 1 ? 'border-amber-300 shadow-[0_0_30px_rgba(250,204,21,0.55)]' : rank === 2 ? 'border-slate-200 shadow-[0_0_22px_rgba(226,232,240,0.4)]' : 'border-orange-300 shadow-[0_0_20px_rgba(251,146,60,0.4)]';
+        const mysteryLabel = rank === 1 ? 'JUARA 1' : rank === 2 ? 'JUARA 2' : 'JUARA 3';
+        const mysteryAccent = rank === 1
+          ? 'from-amber-500/30 to-amber-900/50 border-amber-400/50 text-amber-200'
+          : rank === 2
+            ? 'from-slate-400/25 to-slate-800/60 border-slate-300/45 text-slate-200'
+            : 'from-orange-500/25 to-orange-950/60 border-orange-400/45 text-orange-200';
+
         return `
-          <div class="flex-1 flex flex-col items-center justify-end ${animCls} max-w-[190px]">
-            ${rank === 1 ? '<div class="text-4xl sm:text-5xl mb-1 animate-float">👑</div>' : ''}
-            <div class="relative mb-2">
-              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${player.avatar.bg} flex items-center justify-center text-3xl sm:text-4xl shadow-lg border-4 ${rank === 1 ? 'border-amber-400' : rank === 2 ? 'border-slate-300' : 'border-orange-300'}">
-                ${player.avatar.emoji}
+          <div id="podium-slot-${rank}" class="relative flex-1 flex flex-col items-center justify-end max-w-[205px]">
+            <!-- Kotak Misteri Sebelum Terbuka -->
+            <div id="podium-mystery-${rank}" class="${alreadyDone ? 'hidden' : 'flex'} w-full flex-col items-center justify-end transition-all duration-300">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800/80 border-2 border-dashed border-slate-500/70 flex items-center justify-center text-3xl sm:text-4xl font-black text-slate-300 mb-3 shadow-inner">
+                ?
               </div>
-              <span class="absolute -bottom-2 -right-2 text-xl sm:text-2xl">${medal}</span>
+              <div class="w-full ${heightCls} rounded-t-3xl bg-gradient-to-b ${mysteryAccent} border-t-4 border-x-2 flex flex-col items-center justify-center gap-1 px-2 text-center backdrop-blur-sm">
+                <span class="text-2xl sm:text-4xl font-black opacity-90">${rank}</span>
+                <span class="text-[10px] sm:text-xs font-extrabold tracking-widest uppercase opacity-80">${mysteryLabel}</span>
+              </div>
             </div>
-            <p class="font-black text-xs sm:text-base text-center truncate max-w-full px-1 ${isMe ? 'text-teal-700' : 'text-slate-900'}">
-              ${escapeHtml(player.name)}
-            </p>
-            <p class="text-xs sm:text-sm font-extrabold text-slate-500 mb-2 tabular-nums">
-              ${player.score.toLocaleString('id-ID')} pts
-            </p>
-            <div class="w-full ${heightCls} ${colorCls} rounded-t-3xl flex flex-col items-center justify-start pt-4 shadow-md border-t-4 border-white/50">
-              <span class="text-3xl sm:text-5xl font-black ${textCls}">${rank}</span>
-              <span class="text-[10px] sm:text-xs font-bold ${textCls} opacity-85 mt-1">${player.correctCount}/${totalQ} benar</span>
+
+            <!-- Konten Pemenang Saat Terbuka -->
+            <div id="podium-reveal-${rank}" class="${alreadyDone ? 'flex' : 'hidden'} relative w-full flex-col items-center justify-end">
+              ${rank === 1 ? `
+                <div id="podium-gold-halo" class="podium-gold-halo pointer-events-none absolute -top-10 w-44 h-44 sm:w-56 sm:h-56 rounded-full -z-0"></div>
+                <div id="podium-crown-1" class="relative z-10 text-4xl sm:text-6xl mb-1 ${alreadyDone ? 'animate-float' : 'animate-crown-drop'}">👑</div>
+              ` : ''}
+              <div class="relative z-10 mb-2">
+                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${player.avatar.bg} flex items-center justify-center text-3xl sm:text-4xl border-4 ${borderCls}">
+                  ${player.avatar.emoji}
+                </div>
+                <span class="absolute -bottom-2 -right-2 text-xl sm:text-2xl drop-shadow">${medal}</span>
+              </div>
+              <p class="relative z-10 font-black text-xs sm:text-base text-center truncate max-w-full px-1.5 ${isMe ? 'text-amber-300' : 'text-white'} drop-shadow">
+                ${escapeHtml(player.name)}
+              </p>
+              <p class="relative z-10 text-xs sm:text-sm font-extrabold ${rank === 1 ? 'text-amber-300' : 'text-slate-300'} mb-2 tabular-nums">
+                ${player.score.toLocaleString('id-ID')} pts
+              </p>
+              <div class="relative z-10 w-full ${heightCls} ${colorCls} rounded-t-3xl flex flex-col items-center justify-start pt-3.5 sm:pt-4 shadow-xl border-t-4 border-white/60">
+                <span class="text-3xl sm:text-5xl font-black ${textCls}">${rank}</span>
+                <span class="text-[10px] sm:text-xs font-extrabold ${textCls} opacity-90 mt-1">${player.correctCount}/${totalQ} benar</span>
+              </div>
             </div>
           </div>
         `;
       };
 
       return `
-        <div class="w-full max-w-5xl mx-auto space-y-8 pb-16">
+        <div class="w-full max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-16">
           <!-- Header Podium -->
           <div class="text-center space-y-2 animate-pop">
             <span class="inline-block px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold uppercase tracking-widest">
@@ -3489,20 +3998,42 @@
             <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
               🏆 Podium Juara <span class="text-teal-700">NahwuHoot!</span>
             </h2>
-            <p class="text-sm text-slate-600">Selamat kepada Juara 1, 2, dan 3 di podium serta seluruh peserta!</p>
           </div>
 
-          <!-- PODIUM 3 TERATAS -->
-          <div class="glass-card rounded-3xl px-3 sm:px-8 pt-8 pb-0 overflow-hidden bg-gradient-to-b from-white to-slate-50">
-            <div class="flex items-end justify-center gap-2 sm:gap-5 min-h-[290px] sm:min-h-[340px]">
-              ${podiumCol(second, 2, 'h-32 sm:h-40', 'bg-gradient-to-b from-slate-200 to-slate-300', 'text-slate-800', '🥈', 'podium-2')}
-              ${podiumCol(first, 1, 'h-44 sm:h-56', 'bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500', 'text-amber-950', '🥇', 'podium-1')}
-              ${podiumCol(third, 3, 'h-24 sm:h-32', 'bg-gradient-to-b from-orange-300 to-amber-600', 'text-white', '🥉', 'podium-3')}
+          <!-- PANGGUNG SEREMONI PODIUM DRAMATIS (3 -> 2 -> 1) -->
+          <div id="podium-stage-arena" class="podium-stage-arena ${alreadyDone ? 'stage-crowned' : ''} relative rounded-3xl px-3 sm:px-8 pt-6 sm:pt-8 pb-0 overflow-hidden shadow-2xl border border-slate-800">
+            <!-- Lampu Sorot Panggung -->
+            <div id="spotlight-2" class="podium-spotlight-beam left-[8%] ${alreadyDone && second ? 'active' : ''}" style="background: linear-gradient(180deg, rgba(226,232,240,0.42) 0%, rgba(226,232,240,0) 80%);"></div>
+            <div id="spotlight-1" class="podium-spotlight-beam left-[29%] ${alreadyDone && first ? 'active' : ''}" style="background: linear-gradient(180deg, rgba(250,204,21,0.58) 0%, rgba(245,158,11,0.12) 55%, rgba(250,204,21,0) 85%);"></div>
+            <div id="spotlight-3" class="podium-spotlight-beam right-[8%] ${alreadyDone && third ? 'active' : ''}" style="background: linear-gradient(180deg, rgba(251,146,60,0.42) 0%, rgba(251,146,60,0) 80%);"></div>
+
+            <!-- Tombol Lewati Animasi (hanya muncul saat seremoni berlangsung) -->
+            <button id="skip-podium-btn" type="button" onclick="skipPodiumCeremony()"
+              class="${alreadyDone ? 'hidden' : 'inline-flex'} absolute top-3.5 right-3.5 z-20 items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 text-[11px] sm:text-xs font-extrabold backdrop-blur-md transition">
+              ⏩ Lewati
+            </button>
+
+            <!-- Banner Pengumuman Dramatis -->
+            <div class="relative z-10 text-center min-h-[78px] sm:min-h-[88px] flex flex-col items-center justify-center mb-4 sm:mb-6 px-2">
+              <div id="podium-ceremony-badge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-amber-300 text-xs sm:text-sm font-black uppercase tracking-widest backdrop-blur-sm">
+                ${alreadyDone ? '🎉 SELAMAT KEPADA PARA JUARA!' : '🥁 BERSIAP-SIAP...'}
+              </div>
+              <p id="podium-ceremony-headline" class="mt-2 text-lg sm:text-2xl font-black text-white tracking-tight drop-shadow">
+                ${alreadyDone && first ? `👑 Juara 1: ${escapeHtml(first.name)} (${first.score.toLocaleString('id-ID')} pts)` : 'Siapakah yang berhasil naik ke Podium Juara?'}
+              </p>
+              <div id="podium-countdown-num" class="hidden mt-1 text-4xl sm:text-5xl font-black text-amber-300 drop-shadow-[0_0_18px_rgba(250,204,21,0.8)]"></div>
+            </div>
+
+            <!-- 3 KOLOM PODIUM (Kiri: #2, Tengah: #1, Kanan: #3) -->
+            <div class="relative z-10 flex items-end justify-center gap-2.5 sm:gap-6 min-h-[285px] sm:min-h-[345px]">
+              ${podiumCol(second, 2, 'h-32 sm:h-40', 'bg-gradient-to-b from-slate-100 via-slate-200 to-slate-400', 'text-slate-900', '🥈')}
+              ${podiumCol(first, 1, 'h-44 sm:h-56', 'bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600', 'text-amber-950', '🥇')}
+              ${podiumCol(third, 3, 'h-24 sm:h-32', 'bg-gradient-to-b from-orange-300 via-amber-500 to-orange-700', 'text-white', '🥉')}
             </div>
           </div>
 
-          <!-- PERINGKAT LENGKAP SEMUA PESERTA -->
-          <div class="glass-card rounded-3xl p-5 sm:p-7">
+          <!-- PERINGKAT LENGKAP SEMUA PESERTA (MUNCUL SETELAH JUARA 1 TERUNGKAP) -->
+          <div id="final-rankings-section" class="glass-card rounded-3xl p-5 sm:p-7 transition-all duration-700 ${alreadyDone ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 pointer-events-none'}">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
                 <h3 class="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
@@ -3564,6 +4095,234 @@
           </div>
         </div>
       `;
+    }
+
+    function setPodiumCeremonyText(badgeText, headlineText, badgeColorCls = 'text-amber-300') {
+      const badgeEl = document.getElementById('podium-ceremony-badge');
+      const headEl = document.getElementById('podium-ceremony-headline');
+      if (badgeEl) {
+        badgeEl.className = `inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 ${badgeColorCls} text-xs sm:text-sm font-black uppercase tracking-widest backdrop-blur-sm animate-suspense-banner`;
+        badgeEl.textContent = badgeText;
+      }
+      if (headEl) {
+        headEl.className = 'mt-2 text-lg sm:text-2xl font-black text-white tracking-tight drop-shadow animate-suspense-banner';
+        headEl.textContent = headlineText;
+      }
+    }
+
+    function revealPodiumSlotDOM(rank, isInstant = false) {
+      const mysteryEl = document.getElementById(`podium-mystery-${rank}`);
+      const revealEl = document.getElementById(`podium-reveal-${rank}`);
+      const spotlightEl = document.getElementById(`spotlight-${rank}`);
+      if (mysteryEl) {
+        mysteryEl.classList.remove('podium-charging-bronze', 'podium-charging-silver', 'podium-charging-gold');
+        mysteryEl.classList.add('hidden');
+        mysteryEl.classList.remove('flex');
+      }
+      if (spotlightEl) spotlightEl.classList.add('active');
+      if (revealEl) {
+        revealEl.classList.remove('hidden', 'podium-dramatic-rise', 'podium-dramatic-rise-gold');
+        revealEl.classList.add('flex');
+        if (!isInstant) {
+          void revealEl.offsetWidth;
+          revealEl.classList.add(rank === 1 ? 'podium-dramatic-rise-gold' : 'podium-dramatic-rise');
+        }
+      }
+      if (rank === 1) {
+        const arena = document.getElementById('podium-stage-arena');
+        if (arena) {
+          arena.classList.remove('stage-tense-gold');
+          arena.classList.add('stage-crowned');
+        }
+        const crown = document.getElementById('podium-crown-1');
+        if (crown && isInstant) {
+          crown.classList.remove('animate-crown-drop');
+          crown.classList.add('animate-float');
+        }
+      }
+    }
+
+    function finishPodiumCeremonyUI(sorted, isInstant = false) {
+      App.podiumCeremony.completed = true;
+      clearPodiumCeremonyTimers();
+      [3, 2, 1].forEach(r => {
+        if (sorted[r - 1]) revealPodiumSlotDOM(r, isInstant);
+      });
+      const cdEl = document.getElementById('podium-countdown-num');
+      if (cdEl) cdEl.classList.add('hidden');
+      const skipBtn = document.getElementById('skip-podium-btn');
+      if (skipBtn) skipBtn.classList.add('hidden');
+      const rankSec = document.getElementById('final-rankings-section');
+      if (rankSec) {
+        rankSec.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+        rankSec.classList.add('opacity-100', 'translate-y-0');
+      }
+      if (sorted[0]) {
+        setPodiumCeremonyText(
+          '🏆 SANG JUARA NAHWUHOOT! 🎉',
+          `👑 Juara 1: ${sorted[0].name} (${sorted[0].score.toLocaleString('id-ID')} pts)`,
+          'text-amber-300'
+        );
+      } else {
+        setPodiumCeremonyText('🏆 HASIL AKHIR', 'Sesi kuis telah selesai!', 'text-amber-300');
+      }
+    }
+
+    function skipPodiumCeremony() {
+      const sorted = getSortedPlayers();
+      finishPodiumCeremonyUI(sorted, true);
+      SoundFX.revealGoldChampion();
+      launchConfetti();
+    }
+
+    function startDramaticPodiumCeremony() {
+      const sorted = getSortedPlayers();
+      const totalQ = App.room.questions.length;
+      const ceremonyKey = `${App.room.pin}_${totalQ}_${sorted.map(p => `${p.id}:${p.score}`).slice(0, 3).join(',')}`;
+      if (App.podiumCeremony.startedKey === ceremonyKey) return;
+
+      clearPodiumCeremonyTimers();
+      App.podiumCeremony.startedKey = ceremonyKey;
+      App.podiumCeremony.completed = false;
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reducedMotion || sorted.length === 0) {
+        finishPodiumCeremonyUI(sorted, true);
+        if (sorted.length > 0) SoundFX.revealGoldChampion();
+        return;
+      }
+
+      const schedule = (ms, fn) => {
+        const id = setTimeout(() => {
+          if (App.screen !== 'HOST_FINAL' && App.screen !== 'PLAYER_FINAL') return;
+          if (App.podiumCeremony.completed) return;
+          fn();
+        }, ms);
+        App.podiumCeremony.timers.push(id);
+      };
+
+      const first = sorted[0] || null;
+      const second = sorted[1] || null;
+      const third = sorted[2] || null;
+      let cursor = 650;
+
+      // === TAHAP 1: PODIUM 3 (PERUNGGU) ===
+      if (third) {
+        schedule(cursor, () => {
+          setPodiumCeremonyText('🥉 PENENTUAN JUARA KETIGA', 'Peringkat 3 jatuh kepada...', 'text-orange-300');
+          const m3 = document.getElementById('podium-mystery-3');
+          const s3 = document.getElementById('spotlight-3');
+          if (m3) m3.classList.add('podium-charging-bronze');
+          if (s3) s3.classList.add('active');
+          SoundFX.drumroll(1.55, 0.85);
+        });
+        cursor += 1650;
+        schedule(cursor, () => {
+          revealPodiumSlotDOM(3, false);
+          SoundFX.revealBronze();
+          launchPodiumTierBurst('bronze');
+          setPodiumCeremonyText(
+            '🥉 JUARA KETIGA!',
+            `${third.avatar.emoji} ${third.name} — ${third.score.toLocaleString('id-ID')} pts`,
+            'text-orange-300'
+          );
+        });
+        cursor += 1750;
+      }
+
+      // === TAHAP 2: PODIUM 2 (PERAK) ===
+      if (second) {
+        schedule(cursor, () => {
+          setPodiumCeremonyText('🥈 PENENTUAN JUARA KEDUA', 'Peringkat 2 diraih oleh...', 'text-slate-200');
+          const m2 = document.getElementById('podium-mystery-2');
+          const s2 = document.getElementById('spotlight-2');
+          if (m2) m2.classList.add('podium-charging-silver');
+          if (s2) s2.classList.add('active');
+          SoundFX.drumroll(1.75, 1.0);
+        });
+        cursor += 1850;
+        schedule(cursor, () => {
+          revealPodiumSlotDOM(2, false);
+          SoundFX.revealSilver();
+          launchPodiumTierBurst('silver');
+          setPodiumCeremonyText(
+            '🥈 JUARA KEDUA!',
+            `${second.avatar.emoji} ${second.name} — ${second.score.toLocaleString('id-ID')} pts`,
+            'text-slate-200'
+          );
+        });
+        cursor += 1850;
+      }
+
+      // === TAHAP 3: PODIUM 1 (EMAS — PALING SERU & MENEGANGKAN!) ===
+      if (first) {
+        schedule(cursor, () => {
+          const arena = document.getElementById('podium-stage-arena');
+          const m1 = document.getElementById('podium-mystery-1');
+          const s1 = document.getElementById('spotlight-1');
+          if (arena) arena.classList.add('stage-tense-gold');
+          if (m1) m1.classList.add('podium-charging-gold');
+          if (s1) s1.classList.add('active');
+          setPodiumCeremonyText('🔥 MOMEN PUNCAK — JUARA PERTAMA', 'Dan Juara 1 NahwuHoot! adalah...', 'text-amber-300');
+          SoundFX.drumroll(2.55, 1.35);
+        });
+
+        // Hitung mundur 3... 2... 1... dengan detak jantung tegang!
+        [3, 2, 1].forEach((num, idx) => {
+          schedule(cursor + 450 + idx * 720, () => {
+            const cdEl = document.getElementById('podium-countdown-num');
+            if (cdEl) {
+              cdEl.classList.remove('hidden', 'animate-countdown-beat');
+              void cdEl.offsetWidth;
+              cdEl.textContent = String(num);
+              cdEl.classList.add('animate-countdown-beat');
+            }
+            SoundFX.heartbeatTick(idx + 1);
+          });
+        });
+
+        cursor += 2750;
+        schedule(cursor, () => {
+          const cdEl = document.getElementById('podium-countdown-num');
+          if (cdEl) cdEl.classList.add('hidden');
+          revealPodiumSlotDOM(1, false);
+          SoundFX.revealGoldChampion();
+
+          // Kilatan emas layar penuh
+          const overlay = document.getElementById('feedback-flash-overlay');
+          if (overlay) {
+            overlay.classList.remove('flash-correct', 'flash-wrong', 'flash-gold');
+            void overlay.offsetWidth;
+            overlay.classList.add('flash-gold');
+            setTimeout(() => overlay.classList.remove('flash-gold'), 550);
+          }
+
+          setPodiumCeremonyText(
+            '👑 JUARA PERTAMA NAHWUHOOT! 🎉',
+            `${first.avatar.emoji} ${first.name} — ${first.score.toLocaleString('id-ID')} pts!`,
+            'text-amber-300'
+          );
+          launchConfetti();
+        });
+
+        // Munculkan tabel peringkat lengkap setelah selebrasi Juara 1
+        cursor += 1600;
+        schedule(cursor, () => {
+          App.podiumCeremony.completed = true;
+          const skipBtn = document.getElementById('skip-podium-btn');
+          if (skipBtn) skipBtn.classList.add('hidden');
+          const crown = document.getElementById('podium-crown-1');
+          if (crown) {
+            crown.classList.remove('animate-crown-drop');
+            crown.classList.add('animate-float');
+          }
+          const rankSec = document.getElementById('final-rankings-section');
+          if (rankSec) {
+            rankSec.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            rankSec.classList.add('opacity-100', 'translate-y-0');
+          }
+        });
+      }
     }
 
     function copyFinalReport() {
@@ -3632,7 +4391,11 @@
           runLeaderboardRaceAnimation();
           break;
         case 'HOST_FINAL':
+          if (document.getElementById('podium-stage-arena') && App.podiumCeremony.startedKey && !App.podiumCeremony.completed) {
+            break;
+          }
           root.innerHTML = renderFinalPodiumAndAllHTML(true);
+          startDramaticPodiumCeremony();
           break;
         case 'PLAYER_PIN':
           root.innerHTML = renderPlayerPin();
@@ -3652,7 +4415,11 @@
           runLeaderboardRaceAnimation();
           break;
         case 'PLAYER_FINAL':
+          if (document.getElementById('podium-stage-arena') && App.podiumCeremony.startedKey && !App.podiumCeremony.completed) {
+            break;
+          }
           root.innerHTML = renderFinalPodiumAndAllHTML(false);
+          startDramaticPodiumCeremony();
           break;
       }
     }
@@ -4841,6 +5608,72 @@
           ctx.restore();
         });
 
+        if (alive > 0) {
+          confettiAnimId = requestAnimationFrame(loop);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiAnimId = null;
+        }
+      }
+      loop();
+    }
+
+    function launchPodiumTierBurst(tier) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const isSilver = tier === 'silver';
+      const originX = isSilver ? canvas.width * 0.34 : canvas.width * 0.66;
+      const originY = Math.min(340, canvas.height * 0.42);
+      const colors = isSilver
+        ? ['#f8fafc', '#cbd5e1', '#94a3b8', '#38bdf8', '#e2e8f0']
+        : ['#fb923c', '#f59e0b', '#fdba74', '#fcd34d', '#ffffff'];
+
+      confettiPieces = Array.from({ length: 52 }, () => {
+        const angle = -Math.PI + Math.random() * Math.PI * 2;
+        const speed = 3.5 + Math.random() * 8;
+        return {
+          x: originX + (-25 + Math.random() * 50),
+          y: originY + (-15 + Math.random() * 30),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4.5,
+          gravity: 0.24,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vrot: -8 + Math.random() * 16,
+          alpha: 1,
+          decay: 0.012 + Math.random() * 0.008
+        };
+      });
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = 0;
+        confettiPieces.forEach(p => {
+          if (p.alpha <= 0.02) return;
+          alive++;
+          p.x += p.vx;
+          p.vy += p.gravity;
+          p.y += p.vy;
+          p.vx *= 0.985;
+          p.rot += p.vrot;
+          p.alpha = Math.max(0, p.alpha - p.decay);
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+          ctx.restore();
+        });
         if (alive > 0) {
           confettiAnimId = requestAnimationFrame(loop);
         } else {
