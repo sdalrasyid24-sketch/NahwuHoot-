@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#0f766e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>NahwuHoot! — Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah</title>
-  <meta name="description" content="Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
-  <meta property="og:title" content="NahwuHoot! — Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
-  <meta property="og:description" content="Kuis Interaktif Nahwu-Sharaf Ma'had Al-Jami'ah" />
+  <title>NahwuHoot! — Kuis Interaktif Nahwu-Shorof Ma'had Al-Jami'ah</title>
+  <meta name="description" content="Kuis Interaktif Nahwu-Shorof Ma'had Al-Jami'ah" />
+  <meta property="og:title" content="NahwuHoot! — Kuis Interaktif Nahwu-Shorof Ma'had Al-Jami'ah" />
+  <meta property="og:description" content="Kuis Interaktif Nahwu-Shorof Ma'had Al-Jami'ah" />
   <meta property="og:type" content="website" />
 
   <!-- Tailwind CSS -->
@@ -283,7 +283,7 @@
         <h1 class="font-black text-base sm:text-xl tracking-tight leading-none text-slate-900 truncate">
           Nahwu<span class="text-teal-700">Hoot!</span>
         </h1>
-        <p class="hidden sm:block text-xs text-slate-500 font-semibold truncate">Ma'had Al-Jami'ah · Nahwu-Sharaf</p>
+        <p class="hidden sm:block text-xs text-slate-500 font-semibold truncate">Ma'had Al-Jami'ah · Nahwu-Shorof</p>
       </div>
     </div>
 
@@ -325,7 +325,7 @@
 
   <script>
     /* ============================================================================
-     * 1. BANK SOAL NAHWU-SHARAF PEMULA (BERDASARKAN SILABUS MA'HAD AL-JAMI'AH 32 JP)
+     * 1. BANK SOAL NAHWU-Shorof PEMULA (BERDASARKAN SILABUS MA'HAD AL-JAMI'AH 32 JP)
      *    Tipe Soal: 'mcq' (Objektif), 'tf' (Benar/Salah), 'arrange' (Menyusun Kalimat)
      * ============================================================================ */
     const QUIZ_PACKS = {
@@ -485,13 +485,13 @@
       },
       pack2: {
         id: 'pack2',
-        title: 'Paket 2: Sharaf, Fi\'il & Tashrif',
+        title: 'Paket 2: Shorof, Fi\'il & Tashrif',
         subtitle: 'Silabus JP 7–12 (Wazan, Fi\'il, Mujarrad-Mazid, Tashrif)',
         badge: 'JP 7–12',
         questions: [
           {
             type: 'mcq',
-            q: 'Dalam ilmu Sharaf, wazan (pola timbangan) dasar untuk kata kerja 3 huruf asli adalah...',
+            q: 'Dalam ilmu Shorof, wazan (pola timbangan) dasar untuk kata kerja 3 huruf asli adalah...',
             arabic: 'الْوَزْنُ الْأَصْلِيُّ',
             options: ['فَعَلَ (Fa\'ala)', 'اِفْتَعَلَ (Ifta\'ala)', 'اِسْتَفْعَلَ (Istaf\'ala)', 'تَفَعَّلَ (Tafa\'\'ala)'],
             correct: 0,
@@ -786,7 +786,7 @@
       },
       pack4: {
         id: 'pack4',
-        title: 'Paket 4: Evaluasi Lengkap Nahwu-Sharaf',
+        title: 'Paket 4: Evaluasi Lengkap Nahwu-Shorof',
         subtitle: 'Silabus JP 1–32 (Maf\'ulat, Hal, Fi\'il Mudhari\', Teks)',
         badge: 'JP 1–32',
         questions: [
@@ -1979,7 +1979,7 @@
       try {
         const ok = await fb.hostPublishRoom({
           ...App.room,
-          packTitle: pack ? pack.title : 'Kuis Nahwu-Sharaf',
+          packTitle: pack ? pack.title : 'Kuis Nahwu-Shorof',
           totalQuestions: Array.isArray(App.room.questions) ? App.room.questions.length : 0
         });
         if (ok) {
@@ -3449,7 +3449,7 @@
       const second = sorted[1] || null;
       const third = sorted[2] || null;
       const totalQ = App.room.questions.length;
-      const packTitle = (QUIZ_PACKS[App.room.packId] && QUIZ_PACKS[App.room.packId].title) || App.room.packTitle || 'Kuis Nahwu-Sharaf';
+      const packTitle = (QUIZ_PACKS[App.room.packId] && QUIZ_PACKS[App.room.packId].title) || App.room.packTitle || 'Kuis Nahwu-Shorof';
 
       const podiumCol = (player, rank, heightCls, colorCls, textCls, medal, animCls) => {
         if (!player) {
@@ -3666,7 +3666,7 @@
               Ma'had Al-Jami'ah · Kuis Interaktif Real-Time
             </p>
             <h2 class="text-3xl sm:text-4xl font-black tracking-tight leading-tight text-slate-900" style="text-wrap: balance;">
-              Kuis Live <span class="text-teal-700">Nahwu-Sharaf</span>
+              Kuis Live <span class="text-teal-700">Nahwu-Shorof</span>
             </h2>
             <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">
               Masukkan 6 digit PIN Game, pilih Avatar &amp; Nama Anda, lalu bersaing di <strong class="text-slate-900">Live Leaderboard</strong> hingga <strong class="text-slate-900">Podium Juara</strong>.
@@ -4012,7 +4012,7 @@
 
                 <div>
                   <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Penjelasan / Pembahasan Kaidah (Opsional)</label>
-                  <textarea id="ed-explanation" rows="2" placeholder="Tuliskan penjelasan singkat kaidah Nahwu/Sharaf agar peserta paham..."
+                  <textarea id="ed-explanation" rows="2" placeholder="Tuliskan penjelasan singkat kaidah Nahwu/Shorof agar peserta paham..."
                     class="w-full py-3 px-4 rounded-2xl bg-slate-50 border-2 border-slate-200 text-slate-900 text-sm focus:outline-none focus:border-teal-600 focus:bg-white transition">${escapeHtml(currentItem.explanation || '')}</textarea>
                 </div>
 
@@ -4341,7 +4341,7 @@
                 <p class="text-xs font-extrabold text-emerald-700">PIN ${App.me.enteredPin} Valid · ${App.room.players.length} pemain di lobi</p>
                 <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-0.5 truncate">Buat Profil Pemain</h2>
                 <p class="text-[11px] sm:text-xs text-slate-500 truncate">
-                  Karakter: <strong id="selected-avatar-label" class="text-teal-700">${escapeHtml(App.me.avatar.label)}</strong> · ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Sharaf'}
+                  Karakter: <strong id="selected-avatar-label" class="text-teal-700">${escapeHtml(App.me.avatar.label)}</strong> · ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Shorof'}
                 </p>
               </div>
             </div>
@@ -4408,7 +4408,7 @@
                 </p>
                 <h2 class="text-xl sm:text-3xl font-black tracking-tight truncate">${escapeHtml(App.me.name)}</h2>
                 <p class="text-xs sm:text-sm text-teal-100/90 mt-0.5 truncate">
-                  ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Sharaf'}
+                  ${pack ? escapeHtml(pack.title) : 'Kuis Nahwu-Shorof'}
                 </p>
               </div>
             </div>
